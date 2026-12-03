@@ -1,0 +1,529 @@
+[
+ {
+  "c": "Weihnachten",
+  "q": "Wo liegt das offizielle Weihnachtsmanndorf am Polarkreis?",
+  "a": "Rovaniemi, Finnland",
+  "i": "Hier überquert man im Santa Claus Village den nördlichen Polarkreis.",
+  "r": 30,
+  "t": "p",
+  "land": null,
+  "g": [
+   [
+    [
+     25.847,
+     66.543
+    ]
+   ]
+  ]
+ },
+ {
+  "c": "Weihnachten",
+  "q": "Wo liegt Bethlehem?",
+  "a": "Bethlehem, Westjordanland",
+  "i": "Die Geburtskirche gilt als eine der ältesten noch genutzten Kirchen der Welt.",
+  "r": 15,
+  "t": "p",
+  "land": null,
+  "g": [
+   [
+    [
+     35.2076,
+     31.7045
+    ]
+   ]
+  ]
+ },
+ {
+  "c": "Weihnachten",
+  "q": "Wo wurde „Stille Nacht, heilige Nacht“ 1818 zum ersten Mal gesungen?",
+  "a": "Oberndorf bei Salzburg",
+  "i": "Uraufgeführt in der Schifferkirche St. Nikolaus – mit Gitarrenbegleitung.",
+  "r": 20,
+  "t": "p",
+  "land": null,
+  "g": [
+   [
+    [
+     12.9416,
+     47.9447
+    ]
+   ]
+  ]
+ },
+ {
+  "c": "Weihnachten",
+  "q": "Wo steht der berühmte Weihnachtsbaum am Rockefeller Center?",
+  "a": "New York City",
+  "i": "Der Baum ist meist eine Fichte und über 20 Meter hoch.",
+  "r": 25,
+  "t": "p",
+  "land": null,
+  "g": [
+   [
+    [
+     -73.9787,
+     40.7587
+    ]
+   ]
+  ]
+ },
+ {
+  "c": "Weihnachten",
+  "q": "Wo liegt die Weihnachtsinsel (Christmas Island)?",
+  "a": "Im Indischen Ozean, südlich von Java",
+  "i": "Berühmt für die Wanderung von Millionen roter Krabben.",
+  "r": 30,
+  "t": "p",
+  "land": null,
+  "g": [
+   [
+    [
+     105.6904,
+     -10.4475
+    ]
+   ]
+  ]
+ },
+ {
+  "c": "Weihnachten",
+  "q": "In welchem Land wurde der Adventskranz erfunden?",
+  "a": "Deutschland",
+  "i": "Johann Hinrich Wichern hängte 1839 in Hamburg einen Wagenradkranz mit Kerzen auf.",
+  "r": 0,
+  "t": "c",
+  "land": "276",
+  "g": []
+ },
+ {
+  "c": "Hauptstädte",
+  "q": "Wo liegt Canberra?",
+  "a": "Canberra, Australien",
+  "i": "Canberra wurde als Kompromiss zwischen Sydney und Melbourne geplant.",
+  "r": 20,
+  "t": "p",
+  "land": null,
+  "g": [
+   [
+    [
+     149.13,
+     -35.2809
+    ]
+   ]
+  ]
+ },
+ {
+  "c": "Hauptstädte",
+  "q": "Wo liegt Ottawa?",
+  "a": "Ottawa, Kanada",
+  "i": "",
+  "r": 20,
+  "t": "p",
+  "land": null,
+  "g": [
+   [
+    [
+     -75.6972,
+     45.4215
+    ]
+   ]
+  ]
+ },
+ {
+  "c": "Hauptstädte",
+  "q": "Wo liegt Brasília?",
+  "a": "Brasília, Brasilien",
+  "i": "Die Stadt wurde in nur vier Jahren gebaut und 1960 eingeweiht.",
+  "r": 20,
+  "t": "p",
+  "land": null,
+  "g": [
+   [
+    [
+     -47.8825,
+     -15.7942
+    ]
+   ]
+  ]
+ },
+ {
+  "c": "Städte",
+  "q": "Wo liegt Frankfurt? (Jedes Frankfurt zählt.)",
+  "a": "Frankfurt am Main oder Frankfurt (Oder)",
+  "i": "Beide Punkte zählen als richtig.",
+  "r": 10,
+  "t": "p",
+  "land": null,
+  "g": [
+   [
+    [
+     8.6821,
+     50.1109
+    ]
+   ],
+   [
+    [
+     14.5506,
+     52.3471
+    ]
+   ]
+  ]
+ },
+ {
+  "c": "Flüsse",
+  "q": "Wo fließt der Rhein?",
+  "a": "Der Rhein",
+  "i": "Von den Schweizer Alpen bis zur Nordsee bei Rotterdam, rund 1230 km.",
+  "r": 10,
+  "t": "l",
+  "land": null,
+  "g": [
+   [
+    [
+     8.67,
+     46.63
+    ],
+    [
+     9.53,
+     46.85
+    ],
+    [
+     9.65,
+     47.48
+    ],
+    [
+     9.17,
+     47.66
+    ],
+    [
+     8.6,
+     47.6
+    ],
+    [
+     7.59,
+     47.56
+    ],
+    [
+     7.8,
+     48.58
+    ],
+    [
+     8.46,
+     49.49
+    ],
+    [
+     8.27,
+     50.0
+    ],
+    [
+     7.9,
+     49.97
+    ],
+    [
+     7.6,
+     50.36
+    ],
+    [
+     6.96,
+     50.94
+    ],
+    [
+     6.77,
+     51.23
+    ],
+    [
+     6.74,
+     51.43
+    ],
+    [
+     6.24,
+     51.83
+    ],
+    [
+     5.9,
+     51.98
+    ],
+    [
+     4.48,
+     51.9
+    ],
+    [
+     4.12,
+     51.98
+    ]
+   ]
+  ]
+ },
+ {
+  "c": "Flüsse",
+  "q": "Wo fließt die Donau?",
+  "a": "Die Donau",
+  "i": "Sie durchfließt zehn Länder – mehr als jeder andere Fluss der Erde.",
+  "r": 10,
+  "t": "l",
+  "land": null,
+  "g": [
+   [
+    [
+     8.5,
+     47.95
+    ],
+    [
+     9.99,
+     48.4
+    ],
+    [
+     12.1,
+     49.02
+    ],
+    [
+     13.47,
+     48.57
+    ],
+    [
+     14.29,
+     48.31
+    ],
+    [
+     16.37,
+     48.21
+    ],
+    [
+     17.11,
+     48.14
+    ],
+    [
+     17.6,
+     47.75
+    ],
+    [
+     18.74,
+     47.79
+    ],
+    [
+     19.05,
+     47.5
+    ],
+    [
+     18.68,
+     45.99
+    ],
+    [
+     19.85,
+     45.25
+    ],
+    [
+     20.46,
+     44.82
+    ],
+    [
+     22.5,
+     44.6
+    ],
+    [
+     22.88,
+     43.99
+    ],
+    [
+     25.95,
+     43.85
+    ],
+    [
+     27.26,
+     44.12
+    ],
+    [
+     27.97,
+     45.27
+    ],
+    [
+     28.05,
+     45.43
+    ],
+    [
+     28.8,
+     45.17
+    ],
+    [
+     29.65,
+     45.16
+    ]
+   ]
+  ]
+ },
+ {
+  "c": "Flüsse",
+  "q": "Wo fließt der Nil? (Weißer und Blauer Nil zählen mit.)",
+  "a": "Der Nil",
+  "i": "Weißer und Blauer Nil vereinen sich in Khartum.",
+  "r": 15,
+  "t": "l",
+  "land": null,
+  "g": [
+   [
+    [
+     33.2,
+     0.42
+    ],
+    [
+     31.6,
+     4.85
+    ],
+    [
+     31.66,
+     9.53
+    ],
+    [
+     32.53,
+     15.6
+    ],
+    [
+     33.98,
+     17.7
+    ],
+    [
+     33.32,
+     19.53
+    ],
+    [
+     30.47,
+     19.17
+    ],
+    [
+     31.35,
+     21.8
+    ],
+    [
+     32.9,
+     24.09
+    ],
+    [
+     32.64,
+     25.69
+    ],
+    [
+     31.18,
+     27.18
+    ],
+    [
+     31.23,
+     30.05
+    ],
+    [
+     31.83,
+     31.52
+    ]
+   ],
+   [
+    [
+     37.39,
+     11.6
+    ],
+    [
+     37.6,
+     10.6
+    ],
+    [
+     36.0,
+     10.3
+    ],
+    [
+     35.1,
+     11.2
+    ],
+    [
+     34.39,
+     11.85
+    ],
+    [
+     33.62,
+     13.55
+    ],
+    [
+     32.53,
+     15.6
+    ]
+   ]
+  ]
+ },
+ {
+  "c": "Länder",
+  "q": "Wo liegt Grönland?",
+  "a": "Grönland",
+  "i": "Die größte Insel der Welt gehört zum Königreich Dänemark.",
+  "r": 0,
+  "t": "c",
+  "land": "304",
+  "g": []
+ },
+ {
+  "c": "Länder",
+  "q": "Wo liegt die Mongolei?",
+  "a": "Mongolei",
+  "i": "Eines der am dünnsten besiedelten Länder der Welt.",
+  "r": 0,
+  "t": "c",
+  "land": "496",
+  "g": []
+ },
+ {
+  "c": "Länder",
+  "q": "Wo liegt Neuseeland?",
+  "a": "Neuseeland",
+  "i": "",
+  "r": 0,
+  "t": "c",
+  "land": "554",
+  "g": []
+ },
+ {
+  "c": "Sehenswürdigkeiten",
+  "q": "Wo steht der Eiffelturm?",
+  "a": "Paris, Frankreich",
+  "i": "Zur Weltausstellung 1889 gebaut.",
+  "r": 5,
+  "t": "p",
+  "land": null,
+  "g": [
+   [
+    [
+     2.2945,
+     48.8584
+    ]
+   ]
+  ]
+ },
+ {
+  "c": "Sehenswürdigkeiten",
+  "q": "Wo liegt Machu Picchu?",
+  "a": "Peru, in den Anden",
+  "i": "Die Inka-Stadt liegt auf rund 2430 m Höhe.",
+  "r": 10,
+  "t": "p",
+  "land": null,
+  "g": [
+   [
+    [
+     -72.545,
+     -13.1631
+    ]
+   ]
+  ]
+ },
+ {
+  "c": "Sehenswürdigkeiten",
+  "q": "Wo steht das Taj Mahal?",
+  "a": "Agra, Indien",
+  "i": "",
+  "r": 10,
+  "t": "p",
+  "land": null,
+  "g": [
+   [
+    [
+     78.0421,
+     27.1751
+    ]
+   ]
+  ]
+ }
+]
