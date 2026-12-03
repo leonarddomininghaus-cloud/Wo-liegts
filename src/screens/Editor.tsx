@@ -205,7 +205,8 @@ export function EditorScreen({ world, questions, setQuestions, onBack }: Props) 
           <span>
             Volltreffer-Radius: <strong>{sel.r} km</strong>
           </span>
-          <input type="range" min={0} max={800} step={5} value={sel.r} onChange={(e) => update({ r: Number(e.target.value) })} />
+          <input type="range" min={0} max={800} step={5} value={Math.min(sel.r, 800)} onChange={(e) => update({ r: Number(e.target.value) })} />
+          {sel.r > 800 && <span className="hint">Importierter Radius über 800 km – der Regler setzt ihn auf höchstens 800 km.</span>}
         </label>
       </div>
       {msg && (

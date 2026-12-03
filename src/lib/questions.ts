@@ -10,7 +10,8 @@ export const LIMITS = {
   i: 600,
   questions: 1000,
   pointsPerQuestion: 5000,
-  rMax: 800,
+  /** Höchster gespeicherter Radius (der Regler im Editor geht bis 800). */
+  rMax: 2000,
 }
 
 export function newId(): string {
