@@ -100,7 +100,7 @@ export function SetupScreen(props: Props) {
 
   const panel = (
     <div className="setup">
-      {multiOk && <JoinCard onJoin={props.onJoin} resumeCode={props.resumeCode} />}
+      {multiOk && <JoinCard onJoin={props.onJoin} onTv={multi ? props.onBecomeTv : undefined} resumeCode={props.resumeCode} />}
 
       <section className="card">
         <h2>Wie spielt ihr?</h2>
@@ -144,8 +144,9 @@ export function SetupScreen(props: Props) {
             </div>
           ) : (
             <p className="hint">
-              Öffne den Raum auf dem Laptop am Fernseher. Alle anderen treten mit dem eigenen Handy bei – per QR-Code oder Raumcode – und
-              tippen gleichzeitig. Bis zu 8 Mitspieler.
+              Öffne den Raum auf deinem Handy: Dort siehst nur du die Lösung und die nächste Frage und schaltest weiter. Am Laptop am
+              Fernseher oben den Raumcode eingeben und „Dieses Gerät ist der Fernseher“ tippen – dort erscheint der QR-Code für die
+              Mitspieler. Bis zu 8 Mitspieler, alle tippen gleichzeitig.
             </p>
           )
         ) : (
@@ -297,17 +298,28 @@ export function SetupScreen(props: Props) {
   return <Shell tallPanel panel={panel} map={<MapCanvas world={world} interactive ariaLabel="Weltkarte (Vorschau)" />} />
 }
 
-function JoinCard({ onJoin, resumeCode }: { onJoin: (code: string) => void; resumeCode: string | null }) {
+function JoinCard({
+  onJoin,
+  onTv,
+  resumeCode,
+}: {
+  onJoin: (code: string) => void
+  onTv?: (code: string) => void
+  resumeCode: string | null
+}) {
   const [code, setCode] = useState('')
+  const valid = CODE_RE.test(code)
   return (
     <section className="card join-card">
-      <h2>Mitspielen</h2>
-      <p className="hint">Hat schon jemand einen Raum geöffnet? Gib den Raumcode vom Fernseher ein.</p>
+      <h2>Raumcode eingeben</h2>
+      <p className="hint">
+        Hat schon jemand einen Raum geöffnet? Dann hier mitspielen{onTv ? ' – oder dieses Gerät zum Fernseher machen' : ''}.
+      </p>
       <form
         className="row gap-s"
         onSubmit={(e) => {
           e.preventDefault()
-          if (CODE_RE.test(code)) onJoin(code)
+          if (valid) onJoin(code)
         }}
       >
         <input
@@ -315,17 +327,22 @@ function JoinCard({ onJoin, resumeCode }: { onJoin: (code: string) => void; resu
           value={code}
           onChange={(e) => setCode(normalizeCode(e.target.value))}
           placeholder="CODE"
-          aria-label="Raumcode zum Mitspielen"
+          aria-label="Raumcode"
           autoCapitalize="characters"
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
           inputMode="text"
         />
-        <button type="submit" className="btn primary grow" disabled={!CODE_RE.test(code)}>
-          Beitreten
+        <button type="submit" className="btn primary grow" disabled={!valid}>
+          Mitspielen
         </button>
       </form>
+      {onTv && (
+        <button type="button" className="btn secondary wide" disabled={!valid} onClick={() => onTv(code)}>
+          Dieses Gerät ist der Fernseher
+        </button>
+      )}
       {resumeCode && (
         <button type="button" className="btn secondary wide" onClick={() => onJoin(resumeCode)}>
           Zurück in Raum {resumeCode}

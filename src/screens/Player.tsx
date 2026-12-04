@@ -3,7 +3,7 @@ import { useConfirm } from '../components/Confirm'
 import { Shell } from '../components/Layout'
 import { MapCanvas } from '../components/MapView'
 import { GiftIcon, SYMBOLS, SymbolBadge, symbolOf } from '../components/Symbols'
-import { askNext, joinRoom, leaveRoom, randomPid, randomPlayerToken, sendGuess, K_PLAYER_SESSION, type PlayerSession } from '../lib/room'
+import { joinRoom, leaveRoom, randomPid, randomPlayerToken, sendGuess, K_PLAYER_SESSION, type PlayerSession } from '../lib/room'
 import { useWakeLock } from '../lib/screen'
 import { fetchState } from '../lib/tv'
 import type { TvPlayer, TvState } from '../lib/tvTypes'
@@ -206,15 +206,7 @@ export function PlayerScreen({ world, code, onExit }: Props) {
       )
     case 'reveal':
       return (
-        <RevealView
-          key={`r${state.k}`}
-          world={world}
-          session={session}
-          state={state}
-          headerRight={headerRight}
-          conBar={conBar}
-          refresh={refresh}
-        />
+        <RevealView key={`r${state.k}`} world={world} session={session} state={state} headerRight={headerRight} conBar={conBar} />
       )
     case 'final':
       return <FinalView world={world} state={state} me={me} headerRight={headerRight} conBar={conBar} />
@@ -527,35 +519,19 @@ function RevealView({
   state,
   headerRight,
   conBar,
-  refresh,
 }: {
   world: World | null
   session: PlayerSession
   state: RState
   headerRight: React.ReactNode
   conBar: React.ReactNode
-  refresh: () => void
 }) {
   const byId = useMemo(() => new Map(state.players.map((p) => [p.id, p])), [state.players])
   const map = useMemo(() => roomMapProps(state, byId), [state, byId])
-  const [asked, setAsked] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const myIdx = state.rows.findIndex((r) => r.id === session.pid)
   const mine = state.rows[myIdx]
   const last = state.n >= state.total
   const totals = [...state.players].sort((a, b) => b.score - a.score)
-
-  const next = async () => {
-    setAsked(true)
-    setError(null)
-    try {
-      await askNext(session, state.k ?? 0)
-      refresh()
-    } catch (e) {
-      setAsked(false)
-      setError(errText(e))
-    }
-  }
 
   const panel = (
     <div className="reveal">
@@ -601,12 +577,7 @@ function RevealView({
           </span>
         ))}
       </div>
-      <div className="sticky-actions">
-        <button type="button" className="btn primary big wide" disabled={asked} onClick={next}>
-          {asked ? 'Gleich geht’s weiter …' : last ? 'Zum Endstand' : 'Nächste Frage'}
-        </button>
-        {error && <p className="status error">{error}</p>}
-      </div>
+      <p className="hint wait-next">{last ? 'Gleich kommt der Endstand …' : 'Gleich geht’s weiter – der Spielleiter startet die nächste Frage.'}</p>
     </div>
   )
   return (

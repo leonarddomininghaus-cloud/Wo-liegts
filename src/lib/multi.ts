@@ -96,6 +96,34 @@ export function nextMulti(g: MultiGame): MultiGame {
   return reopen(g, advance(g))
 }
 
+const qKey = (q: Question) => `${q.c}\u0000${q.q}`
+
+/** Die Frage nach der aktuellen – Vorschau nur für den Spielleiter. */
+export function upcoming(g: MultiGame): Question | null {
+  if (g.phase === 'final') return null
+  return g.questions[g.qIndex + 1] ?? null
+}
+
+function freeQuestions(g: MultiGame, pool: Question[]): Question[] {
+  const used = new Set(g.questions.map(qKey))
+  return pool.filter((q) => !used.has(qKey(q)))
+}
+
+export function canSwapNext(g: MultiGame, pool: Question[]): boolean {
+  return upcoming(g) !== null && freeQuestions(g, pool).length > 0
+}
+
+/** Tauscht die nächste Frage gegen eine zufällige, in diesem Spiel noch nicht vorkommende aus dem Pool. */
+export function swapNext(g: MultiGame, pool: Question[], rnd: () => number = Math.random): MultiGame {
+  if (!upcoming(g)) return g
+  const free = freeQuestions(g, pool)
+  if (free.length === 0) return g
+  const pick = free[Math.min(free.length - 1, Math.floor(rnd() * free.length))]!
+  const questions = [...g.questions]
+  questions[g.qIndex + 1] = pick
+  return { ...g, questions }
+}
+
 export function skipMulti(g: MultiGame): MultiGame {
   if (g.phase !== 'turn') return g
   return reopen(g, skipQuestion(g))
