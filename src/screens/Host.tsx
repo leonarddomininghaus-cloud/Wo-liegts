@@ -2,26 +2,29 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useConfirm } from '../components/Confirm'
 import { Header } from '../components/Layout'
 import { QrCode } from '../components/QrCode'
-import { pickQuestions, type Settings } from '../lib/game'
+import { GiftIcon, SymbolBadge, symbolOf } from '../components/Symbols'
+import { currentQuestion, pickQuestions, type Settings } from '../lib/game'
 import {
   allAnswered,
   answered,
   buildRoomState,
+  canSwapNext,
   newMultiGame,
   nextMulti,
   revealMulti,
   rosterFrom,
   skipMulti,
+  swapNext,
   syncPlayers,
+  upcoming,
   type MultiGame,
 } from '../lib/multi'
 import { kickPlayer, pollRoom, RoomError, type ServerPlayer } from '../lib/room'
-import { useFullscreen, useWakeLock } from '../lib/screen'
+import { useWakeLock } from '../lib/screen'
 import { pushState, type TvRoom } from '../lib/tv'
-import type { LonLat, Question } from '../lib/types'
-import { loadJson, saveJson } from '../lib/util'
+import type { LonLat, Player, Question } from '../lib/types'
+import { formatKm, loadJson, saveJson } from '../lib/util'
 import type { World } from '../lib/world'
-import { PlayerName, TvContent } from './Tv'
 
 const K_GAME = 'woliegts.hostgame.v1'
 
@@ -83,7 +86,6 @@ const byJoin = (ps: ServerPlayer[]) => [...ps].sort((a, b) => a.t - b.t || a.id.
 export function HostScreen({ world, room, questions, settings, onSettings, onClose }: Props) {
   const ask = useConfirm()
   useWakeLock()
-  const [fs, toggleFs] = useFullscreen()
 
   const [game, setGame] = useState<MultiGame | null>(() => {
     const saved = loadJson<{ code: string; game: MultiGame } | null>(K_GAME, null)
@@ -104,21 +106,24 @@ export function HostScreen({ world, room, questions, settings, onSettings, onClo
     if (server !== null) setGame((g) => (g ? syncPlayers(g, roster) : g))
   }, [server, roster])
 
-  // Mitspieler, Tipps und Weiter-Wünsche jede Sekunde abholen
+  // Mitspieler und Tipps jede Sekunde abholen (im Hintergrund seltener)
   const gameRef = useRef(game)
   gameRef.current = game
   useEffect(() => {
     let alive = true
+    let busy = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let ctrl: AbortController | null = null
     const tick = async () => {
+      if (busy || !alive) return
+      busy = true
+      if (timer) clearTimeout(timer)
       const g = gameRef.current
       const k = g && g.phase === 'turn' ? g.k : null
-      const wantNext = !!g && g.phase === 'reveal'
       ctrl = new AbortController()
       const to = setTimeout(() => ctrl?.abort(), 5000)
       try {
-        const res = await pollRoom(room, k, wantNext, ctrl.signal)
+        const res = await pollRoom(room, k, ctrl.signal)
         if (!alive) return
         setConn('ok')
         const players = byJoin(Array.isArray(res.players) ? res.players : [])
@@ -127,23 +132,25 @@ export function HostScreen({ world, room, questions, settings, onSettings, onClo
           const at = res.guesses ?? {}
           setPins((prev) => (prev.k === k && JSON.stringify(prev.at) === JSON.stringify(at) ? prev : { k, at }))
         }
-        if (wantNext && res.next !== null) {
-          const want = res.next
-          setGame((cur) => (cur && cur.phase === 'reveal' && cur.k === want ? nextMulti(cur) : cur))
-        }
       } catch (e) {
         if (!alive) return
         setConn(e instanceof RoomError && (e.status === 404 || e.status === 403) ? 'lost' : 'error')
       } finally {
         clearTimeout(to)
+        busy = false
         if (alive) timer = setTimeout(tick, document.visibilityState === 'visible' ? 1000 : 3000)
       }
     }
+    const onVis = () => {
+      if (document.visibilityState === 'visible') void tick()
+    }
+    document.addEventListener('visibilitychange', onVis)
     void tick()
     return () => {
       alive = false
       if (timer) clearTimeout(timer)
       ctrl?.abort()
+      document.removeEventListener('visibilitychange', onVis)
     }
   }, [room])
 
@@ -171,7 +178,8 @@ export function HostScreen({ world, room, questions, settings, onSettings, onClo
     return () => clearTimeout(t)
   }, [everyone, game?.k, doReveal])
 
-  const count = useMemo(() => pickQuestions(questions, { ...settings, order: 'list' }).length, [questions, settings])
+  const pool = useMemo(() => pickQuestions(questions, { ...settings, count: 'all', order: 'list' }), [questions, settings])
+  const count = pool.length
   const start = () => {
     const qs = pickQuestions(questions, settings)
     if (qs.length === 0 || roster.length === 0) return
@@ -188,6 +196,13 @@ export function HostScreen({ world, room, questions, settings, onSettings, onClo
     }
   }
   const next = () => setGame((g) => (g ? nextMulti(g) : g))
+  const swap = () => setGame((g) => (g ? swapNext(g, pool) : g))
+  const [tvBlocked, setTvBlocked] = useState(false)
+  const tvUrl = `${window.location.origin}/?tv=${room.code}`
+  const openTvWindow = () => {
+    const w = window.open(tvUrl, `woliegts-tv-${room.code}`, 'popup,width=1280,height=720')
+    setTvBlocked(!w)
+  }
   const abort = async () => {
     if (
       await ask('Spiel abbrechen und zurück zur Lobby? Der Punktestand geht verloren.', {
@@ -216,20 +231,9 @@ export function HostScreen({ world, room, questions, settings, onSettings, onClo
   const headerRight = (
     <>
       <span className="tv-code-label">
-        Raum <strong>{room.code}</strong>
+        <span className="wide-only">Raum </span>
+        <strong>{room.code}</strong>
       </span>
-      <button type="button" className="btn small on-red" onClick={toggleFs}>
-        {fs ? 'Vollbild beenden' : 'Vollbild'}
-      </button>
-      {game ? (
-        <button type="button" className="btn small on-red" onClick={abort}>
-          Abbrechen
-        </button>
-      ) : (
-        <button type="button" className="btn small on-red" onClick={onSettings}>
-          Einstellungen
-        </button>
-      )}
       <button type="button" className="btn small on-red" onClick={close} aria-label="Raum schließen">
         ×
       </button>
@@ -240,13 +244,13 @@ export function HostScreen({ world, room, questions, settings, onSettings, onClo
   let body
   if (conn === 'lost') {
     body = (
-      <div className="tv-center">
-        <p className="tv-big">Dieser Raum ist abgelaufen.</p>
-        <p className="tv-small">Räume bleiben 12 Stunden offen. Öffne einfach einen neuen.</p>
-        <button type="button" className="btn primary big" onClick={onClose}>
+      <>
+        <h2>Dieser Raum ist abgelaufen.</h2>
+        <p className="hint">Räume bleiben 12 Stunden nach der letzten Aktivität offen. Öffne einfach einen neuen.</p>
+        <button type="button" className="btn primary big wide" onClick={onClose}>
           Zurück zum Start
         </button>
-      </div>
+      </>
     )
   } else if (!game) {
     const cats =
@@ -255,102 +259,251 @@ export function HostScreen({ world, room, questions, settings, onSettings, onClo
         : `${settings.categories.length} ${settings.categories.length === 1 ? 'Kategorie' : 'Kategorien'}`
     const n = settings.count === 'all' ? count : Math.min(settings.count, count)
     body = (
-      <div className="tv-layout host-lobby">
-        <div className="tv-col">
-          <div className="tv-info">
-            <p className="tv-meta">Mitspiel-Raum</p>
-            <h2 className="tv-question">Macht mit!</h2>
-            <p className="tv-small">
-              Jeder scannt den QR-Code mit dem eigenen Handy – oder öffnet <strong>{window.location.host}</strong> und gibt den Raumcode
-              ein.
+      <>
+        <p className="mod-note">
+          Nur für dich: Hier siehst du die Lösungen und die nächste Frage. Diese Ansicht nicht auf dem Fernseher zeigen.
+        </p>
+        <section className="card">
+          <h2>Fernseher verbinden</h2>
+          <p>
+            Auf dem Laptop am Fernseher <strong>{window.location.host}</strong> öffnen, Code{' '}
+            <strong className="room-code">{room.code}</strong> eingeben und „Dieses Gerät ist der Fernseher“ tippen.
+          </p>
+          <p className="hint">
+            Läuft diese Ansicht auf einem Laptop mit zweitem Bildschirm? Dann hier das Fernseher-Fenster öffnen, auf den Fernseher ziehen
+            und dort „Vollbild“ wählen.
+          </p>
+          <button type="button" className="btn secondary" onClick={openTvWindow}>
+            Fernseher-Fenster öffnen
+          </button>
+          {tvBlocked && (
+            <p className="status error">
+              Das Fenster wurde blockiert. Öffne <span className="mono">{tvUrl}</span> in einem neuen Fenster.
             </p>
-            {server === null ? (
-              <p className="tv-small">Verbinde …</p>
-            ) : roster.length === 0 ? (
-              <p className="tv-mid waiting">Noch niemand da …</p>
-            ) : (
-              <ul className="tv-players">
-                {roster.map((p) => (
-                  <li key={p.id} className="done">
-                    <PlayerName p={{ ...p, score: 0 }} />
-                    <button type="button" className="icon-btn" onClick={() => kick(p.id, p.name)} aria-label={`${p.name} entfernen`}>
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {kickError && <p className="status error">{kickError}</p>}
-            <div className="host-controls">
-              <p className="tv-small">
-                {n} {n === 1 ? 'Frage' : 'Fragen'} · {cats} · {settings.order === 'random' ? 'zufällig' : 'wie in der Liste'}
-              </p>
-              <button type="button" className="btn primary big" disabled={roster.length === 0 || n === 0 || !world} onClick={start}>
-                {roster.length === 0
-                  ? 'Warte auf Mitspieler …'
-                  : `Spiel starten (${roster.length} ${roster.length === 1 ? 'Mitspieler' : 'Mitspieler'})`}
-              </button>
-            </div>
+          )}
+        </section>
+        <section className="card">
+          <h2>Mitspieler{roster.length > 0 ? ` (${roster.length})` : ''}</h2>
+          <p className="hint">Der Fernseher zeigt den QR-Code zum Beitreten. Bis zu 8 Mitspieler.</p>
+          {server === null ? (
+            <p className="hint">Verbinde …</p>
+          ) : roster.length === 0 ? (
+            <p className="hint">Noch niemand da …</p>
+          ) : (
+            <ul className="mod-players">
+              {roster.map((p) => (
+                <li key={p.id}>
+                  <SymbolBadge symbol={p.symbol} size={34} />
+                  <span className="mod-pname">{p.name}</span>
+                  <button type="button" className="icon-btn" onClick={() => kick(p.id, p.name)} aria-label={`${p.name} entfernen`}>
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {kickError && <p className="status error">{kickError}</p>}
+          <details className="mod-qr">
+            <summary>QR-Code hier zeigen</summary>
+            <QrCode text={joinUrl} size={220} label={`QR-Code zum Beitreten in Raum ${room.code}`} />
+          </details>
+        </section>
+        <section className="card">
+          <div className="row between">
+            <h2>Spiel</h2>
+            <button type="button" className="btn small secondary" onClick={onSettings}>
+              Ändern
+            </button>
           </div>
+          <p>
+            {n} {n === 1 ? 'Frage' : 'Fragen'} · {cats} · {settings.order === 'random' ? 'zufällig' : 'wie in der Liste'}
+          </p>
+        </section>
+        <div className="mod-actions">
+          <button type="button" className="btn primary big wide" disabled={roster.length === 0 || n === 0 || !world} onClick={start}>
+            {roster.length === 0 ? 'Warte auf Mitspieler …' : `Spiel starten (${roster.length} Mitspieler)`}
+          </button>
         </div>
-        <div className="host-join">
-          <QrCode text={joinUrl} size={260} label={`QR-Code zum Beitreten in Raum ${room.code}`} />
-          <p className="tv-mid">Raumcode</p>
-          <p className="room-code big">{room.code}</p>
+      </>
+    )
+  } else if (game.phase === 'final') {
+    const sorted = [...game.players].sort((a, b) => (game.scores[b.id] ?? 0) - (game.scores[a.id] ?? 0))
+    const max = Math.max(1, ...sorted.map((p) => game.scores[p.id] ?? 0))
+    const top = game.scores[sorted[0]?.id ?? ''] ?? 0
+    body = (
+      <>
+        <h2 className="final-title">Endstand</h2>
+        <ul className="bars">
+          {sorted.map((p) => {
+            const sc = game.scores[p.id] ?? 0
+            return (
+              <li key={p.id} className={sc === top ? 'top' : ''}>
+                <SymbolBadge symbol={p.symbol} size={36} />
+                <div className="bar-wrap">
+                  <div className="bar-label">
+                    <span>{p.name}</span>
+                    <strong>{sc}</strong>
+                  </div>
+                  <div className="bar-track">
+                    <div className="bar" style={{ width: `${(sc / max) * 100}%`, background: symbolOf(p.symbol).color }} />
+                  </div>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+        <div className="mod-actions row gap-s">
+          <button type="button" className="btn primary big grow" onClick={start} disabled={roster.length === 0}>
+            Nochmal spielen
+          </button>
+          <button type="button" className="btn secondary big" onClick={() => setGame(null)}>
+            Zur Lobby
+          </button>
         </div>
-      </div>
+      </>
     )
   } else {
-    const done = answered(game, pinsAt).length
-    const last = game.qIndex + 1 >= game.questions.length
-    body = (
-      <TvContent state={roomState} world={world}>
-        <div className="host-controls">
-          {game.phase === 'turn' && (
-            <>
-              <p className="tv-small" aria-live="polite">
-                {everyone ? 'Alle haben getippt – gleich kommt die Auflösung!' : `${done} von ${game.players.length} haben getippt`}
-              </p>
-              <div className="row gap-s wrap">
-                <button type="button" className="btn primary big" onClick={revealNow} disabled={!world}>
-                  Jetzt auflösen
-                </button>
-                <button type="button" className="btn secondary" onClick={skip}>
-                  Frage überspringen
-                </button>
-              </div>
-            </>
-          )}
-          {game.phase === 'reveal' && (
-            <>
-              <button type="button" className="btn primary big" onClick={next}>
-                {last ? 'Zum Endstand' : 'Nächste Frage'}
-              </button>
-              <p className="tv-small">Weiter geht’s auch über „Weiter“ auf einem der Handys.</p>
-            </>
-          )}
-          {game.phase === 'final' && (
-            <div className="row gap-s wrap">
-              <button type="button" className="btn primary big" onClick={start} disabled={roster.length === 0}>
-                Nochmal spielen
-              </button>
-              <button type="button" className="btn secondary big" onClick={() => setGame(null)}>
-                Zur Lobby
-              </button>
-            </div>
-          )}
-        </div>
-      </TvContent>
+    const q = currentQuestion(game)!
+    const nq = upcoming(game)
+    const meta = (
+      <p className="meta">
+        Frage {game.qIndex + 1} von {game.questions.length} · {q.c}
+      </p>
     )
+    const preview = <NextPreview q={nq} n={game.qIndex + 2} total={game.questions.length} canSwap={canSwapNext(game, pool)} onSwap={swap} />
+    const abortBtn = (
+      <button type="button" className="btn small secondary mod-abort" onClick={abort}>
+        Spiel abbrechen
+      </button>
+    )
+    if (game.phase === 'reveal') {
+      const rows = game.players
+        .filter((p) => game.guesses[p.id])
+        .map((p) => ({ p, g: game.guesses[p.id]! }))
+        .sort((a, b) => a.g.km - b.g.km)
+      body = (
+        <>
+          {meta}
+          <p className="question small">{q.q}</p>
+          <div className="answer">
+            <GiftIcon size={30} />
+            <span>{q.a}</span>
+          </div>
+          {rows.length === 0 ? (
+            <p className="hint">Niemand hat getippt.</p>
+          ) : (
+            <ol className="ranking">
+              {rows.map(({ p, g }, i) => (
+                <li key={p.id} className={`rank-row${g.km === 0 ? ' hit' : ''}`}>
+                  <span className="rank">{i + 1}.</span>
+                  <SymbolBadge symbol={p.symbol} size={32} />
+                  <span className="rname">{p.name}</span>
+                  <span className="rkm">{g.km === 0 ? <strong className="bullseye">Volltreffer!</strong> : formatKm(g.km)}</span>
+                  <span className="rpts">+{g.points}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {preview}
+          {abortBtn}
+          <div className="mod-actions">
+            <button type="button" className="btn primary big wide" onClick={next}>
+              {nq ? 'Nächste Frage' : 'Zum Endstand'}
+            </button>
+          </div>
+        </>
+      )
+    } else {
+      const done = answered(game, pinsAt).length
+      body = (
+        <>
+          {meta}
+          <h2 className="question">{q.q}</h2>
+          <div className="mod-solution">
+            <span className="mod-label">Lösung</span>
+            {q.a || '–'}
+            {q.i && <span className="mod-info">{q.i}</span>}
+          </div>
+          <section className="card">
+            <h3 aria-live="polite">
+              {everyone ? 'Alle haben getippt – gleich kommt die Auflösung!' : `${done} von ${game.players.length} haben getippt`}
+            </h3>
+            <ModPlayers players={game.players} done={pinsAt} />
+          </section>
+          {preview}
+          {abortBtn}
+          <div className="mod-actions row gap-s">
+            <button type="button" className="btn primary big grow" onClick={revealNow} disabled={!world}>
+              Jetzt auflösen
+            </button>
+            <button type="button" className="btn secondary big" onClick={skip}>
+              Überspringen
+            </button>
+          </div>
+        </>
+      )
+    }
   }
 
   return (
-    <div className="app tv host">
-      <Header right={headerRight} />
-      <main className="tv-main">
-        {body}
-        {conn === 'error' && <div className="tv-conn">Verbindung unterbrochen …</div>}
+    <div className="app host">
+      <Header small right={headerRight} />
+      <main className="mod">
+        <div className="mod-col">
+          {conn === 'error' && <p className="status error">Verbindung wackelt – versuche es weiter …</p>}
+          {body}
+        </div>
       </main>
     </div>
+  )
+}
+
+function ModPlayers({ players, done }: { players: Player[]; done: Record<string, LonLat> }) {
+  return (
+    <ul className="mod-players">
+      {players.map((p) => (
+        <li key={p.id} className={done[p.id] ? 'done' : ''}>
+          <SymbolBadge symbol={p.symbol} size={30} />
+          <span className="mod-pname">{p.name}</span>
+          <span className="mod-check">{done[p.id] ? '✓' : '…'}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function NextPreview({
+  q,
+  n,
+  total,
+  canSwap,
+  onSwap,
+}: {
+  q: Question | null
+  n: number
+  total: number
+  canSwap: boolean
+  onSwap: () => void
+}) {
+  if (!q) {
+    return (
+      <section className="card mod-next">
+        <h3>Danach</h3>
+        <p className="hint">Das ist die letzte Frage – danach kommt der Endstand.</p>
+      </section>
+    )
+  }
+  return (
+    <section className="card mod-next">
+      <h3>
+        Als Nächstes · Frage {n} von {total}
+      </h3>
+      <p className="meta">{q.c}</p>
+      <p className="mod-next-q">{q.q}</p>
+      <p className="hint">Lösung: {q.a || '–'}</p>
+      <button type="button" className="btn small secondary" onClick={onSwap} disabled={!canSwap}>
+        {canSwap ? 'Andere Frage nehmen' : 'Keine weiteren Fragen zum Tauschen'}
+      </button>
+    </section>
   )
 }

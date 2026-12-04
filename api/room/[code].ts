@@ -1,12 +1,11 @@
 // GET  /api/room/CODE – aktuellen Spielstand abholen (Fernseher und Mitspieler-Handys)
 // POST /api/room/CODE – je nach „action“ im JSON:
 //   (keine)  Spielstand anlegen bzw. speichern      (Spielleiter, mit Schlüssel)
-//   poll     Mitspieler, Tipps und Weiter-Wunsch holen (Spielleiter)
+//   poll     Mitspieler und Tipps holen            (Spielleiter)
 //   kick     Mitspieler entfernen                   (Spielleiter)
 //   close    Raum schließen                         (Spielleiter)
 //   join     beitreten oder Name/Symbol ändern     (Mitspieler-Handy)
 //   guess    Tipp abgeben oder ändern               (Mitspieler-Handy)
-//   next     „Nächste Frage“ wünschen               (Mitspieler-Handy)
 //   leave    Raum verlassen                         (Mitspieler-Handy)
 import { Redis } from '@upstash/redis'
 
@@ -44,7 +43,6 @@ function keys(code: string) {
     state: `${p}:state`,
     multi: `${p}:multi`,
     players: `${p}:players`,
-    next: `${p}:next`,
     guesses: (round: number) => `${p}:g:${round}`,
   }
 }
@@ -153,8 +151,6 @@ export async function POST(request: Request): Promise<Response> {
       return join(db, k, body)
     case 'guess':
       return guess(db, k, body)
-    case 'next':
-      return next(db, k, body)
     case 'leave':
       return leave(db, k, body)
     default:
@@ -195,13 +191,11 @@ async function poll(db: Redis, k: Keys, body: Body): Promise<Response> {
   const token = str(body.token)
   if (!token || !TOKEN_RE.test(token)) return err(400, 'Ungültiger Schlüssel')
   const round = isRound(body.k) ? body.k : null
-  const wantNext = body.next === true
 
   const p = db.pipeline()
   p.get(k.token)
   p.hgetall(k.players)
   if (round) p.hgetall(k.guesses(round))
-  if (wantNext) p.get(k.next)
   const res = (await p.exec()) as unknown[]
 
   if (res[0] == null) return err(404, 'Raum abgelaufen')
@@ -226,12 +220,7 @@ async function poll(db: Redis, k: Keys, body: Body): Promise<Response> {
     }
   }
 
-  let nextRound: number | null = null
-  if (wantNext) {
-    const n = Number(res[round ? 3 : 2])
-    nextRound = isRound(n) ? n : null
-  }
-  return ok({ players, guesses, next: nextRound })
+  return ok({ players, guesses })
 }
 
 async function kick(db: Redis, k: Keys, body: Body): Promise<Response> {
@@ -252,7 +241,7 @@ async function close(db: Redis, k: Keys, body: Body): Promise<Response> {
   const stored = await db.get<string>(k.token)
   if (stored == null) return ok() // schon weg
   if (stored !== token) return err(403, 'Falscher Schlüssel')
-  await db.del(k.token, k.state, k.multi, k.players, k.next)
+  await db.del(k.token, k.state, k.multi, k.players)
   return ok()
 }
 
@@ -315,16 +304,6 @@ async function guess(db: Redis, k: Keys, body: Body): Promise<Response> {
   w.hset(key, { [auth.pid]: JSON.stringify(at) })
   w.expire(key, TTL_SECONDS)
   await w.exec()
-  return ok()
-}
-
-async function next(db: Redis, k: Keys, body: Body): Promise<Response> {
-  const auth = playerAuth(body)
-  if (auth instanceof Response) return auth
-  if (!isRound(body.k)) return err(400, 'Ungültige Frage')
-  const pl = await knownPlayer(db, k, auth.pid, auth.ptok)
-  if (pl instanceof Response) return pl
-  await db.set(k.next, String(body.k), { ex: TTL_SECONDS })
   return ok()
 }
 

@@ -3,8 +3,9 @@
 Weltkarten-Quiz für die Familien-Weihnachtsfeier. Jeder setzt seine Stecknadel auf die Karte –
 wer am nächsten dran ist, bekommt die meisten Punkte. Zwei Spielweisen:
 
-- **Jeder am eigenen Handy:** Der Laptop am Fernseher öffnet einen Raum, alle anderen treten mit
-  dem eigenen Handy per QR-Code oder Raumcode bei und tippen gleichzeitig. Kein Konto nötig.
+- **Jeder am eigenen Handy:** Du öffnest als Spielleiter einen Raum auf deinem Handy und siehst dort
+  privat Lösung und nächste Frage. Der Laptop am Fernseher zeigt das Spiel für alle, die anderen
+  treten mit dem eigenen Handy per QR-Code bei und tippen gleichzeitig. Kein Konto nötig.
 - **Ein Handy reihum:** Ein Handy geht von Hand zu Hand; optional zeigt ein Laptop am Fernseher
   Fragen, Auflösung und Endstand groß an.
 
@@ -25,25 +26,32 @@ Fernseher-Modus werden dann mit einem Hinweis ausgeblendet.
 
 ## Spielen: jeder am eigenen Handy
 
-1. **Laptop am Fernseher:** Seite öffnen, „Jeder am eigenen Handy“ wählen, Kategorien und
-   Fragenanzahl einstellen, „Raum öffnen“. Groß erscheinen QR-Code und Raumcode.
-2. **Handys:** QR-Code scannen – oder die Seite öffnen und den Code unter „Mitspielen“ eingeben
+1. **Dein Handy (Spielleiter):** Seite öffnen, „Jeder am eigenen Handy“ wählen, Kategorien und
+   Fragenanzahl einstellen, „Raum öffnen“. Diese Ansicht ist nur für dich.
+2. **Laptop am Fernseher:** Seite öffnen, oben den Raumcode eingeben und „Dieses Gerät ist der
+   Fernseher“ tippen (direkt: `/?tv=CODE`). Der Fernseher zeigt groß QR-Code und Raumcode.
+3. **Mitspieler-Handys:** QR-Code scannen – oder die Seite öffnen, Code eingeben, „Mitspielen“
    (direkt: `/?join=CODE`). Namen und Symbol wählen, „Beitreten“. Bis zu 8 Mitspieler.
-3. **Laptop:** „Spiel starten“. Alle tippen auf dem eigenen Handy und drücken „Festlegen“
+4. **Spielleiter:** „Spiel starten“. Alle tippen auf dem eigenen Handy und drücken „Festlegen“
    (bis zur Auflösung lässt sich der Tipp noch ändern). Sobald alle getippt haben, kommt die
    Auflösung von selbst – oder vorher mit „Jetzt auflösen“.
-4. **Weiter:** „Nächste Frage“ geht am Laptop oder auf jedem Handy. Am Ende „Nochmal spielen“.
+5. **Weiter:** Nur der Spielleiter schaltet mit „Nächste Frage“ weiter. Er sieht schon vorher, welche
+   Frage als Nächstes kommt (samt Lösung), und kann sie mit „Andere Frage nehmen“ austauschen.
 
 Gut zu wissen:
 
-- Nachzügler können jederzeit mit dem Code dazukommen. Wer die Seite neu lädt, ist sofort wieder
-  im Spiel – das gilt auch für den Laptop.
-- Der Laptop ist der Spielleiter: Er muss geöffnet bleiben, damit Beitritte und Tipps ankommen.
-- In der Lobby lassen sich Mitspieler mit × entfernen; „Einstellungen“ führt zurück zum Start,
+- Die Spielleiter-Ansicht läuft auch auf einem Laptop mit zweitem Bildschirm: „Fernseher-Fenster
+  öffnen“, das Fenster auf den Fernseher ziehen und dort „Vollbild“ wählen.
+- Das Spielleiter-Gerät steuert das Spiel und muss geöffnet bleiben, damit Beitritte und Tipps
+  ankommen. Nach Neuladen geht es an derselben Stelle weiter.
+- Nachzügler können jederzeit mit dem Code dazukommen; Mitspieler-Handys sind nach Neuladen sofort
+  wieder im Spiel.
+- In der Lobby lassen sich Mitspieler mit × entfernen; „Ändern“ führt zu den Einstellungen,
   der Raum bleibt dabei offen.
 - Ein Raum verfällt 12 Stunden nach der letzten Aktivität; „×“ schließt ihn sofort.
 - Verbrauch: Jedes Gerät fragt etwa einmal pro Sekunde nach dem Spielstand. Eine Stunde mit
-  8 Handys braucht grob 40.000 Redis-Befehle; der Gratis-Tarif von Upstash hat 500.000 pro Monat.
+  8 Handys und Fernseher braucht grob 45.000 Redis-Befehle; der Gratis-Tarif von Upstash hat
+  500.000 pro Monat.
 
 ## Spielen: ein Handy reihum
 
@@ -87,11 +95,11 @@ Mit `vercel dev` laufen auch die Funktionen in `/api` lokal.
 | Aktion | Wer | Zweck |
 | --- | --- | --- |
 | *(keine)* | Spielleiter (Schlüssel) | Spielstand anlegen (`create`, `multi`) oder speichern |
-| `poll` | Spielleiter | Mitspieler, Tipps der Frage `k` und „Weiter“-Wunsch holen |
+| `poll` | Spielleiter | Mitspieler und Tipps der Frage `k` holen |
 | `kick` / `close` | Spielleiter | Mitspieler entfernen / Raum schließen |
 | `join` | Handy | beitreten oder Name/Symbol ändern |
 | `guess` | Handy | Tipp für Frage `k` abgeben oder ändern |
-| `next` / `leave` | Handy | „Nächste Frage“ wünschen / Raum verlassen |
+| `leave` | Handy | Raum verlassen |
 
 Tipps sind bis zur Auflösung nur für den Spielleiter sichtbar; ausgewertet wird auf dem
 Spielleiter-Gerät (`src/lib/multi.ts`).

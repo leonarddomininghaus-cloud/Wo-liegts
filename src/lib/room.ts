@@ -16,7 +16,6 @@ export interface ServerPlayer {
 export interface PollResult {
   players: ServerPlayer[]
   guesses: Record<string, LonLat>
-  next: number | null
 }
 
 /** Sitzung eines Mitspieler-Handys (bleibt nach Neuladen erhalten). */
@@ -74,8 +73,8 @@ async function post<T>(code: string, body: object, signal?: AbortSignal): Promis
 }
 
 // ---------- Spielleiter ----------
-export function pollRoom(room: TvRoom, k: number | null, wantNext: boolean, signal?: AbortSignal): Promise<PollResult> {
-  return post<PollResult>(room.code, { action: 'poll', token: room.token, k: k ?? undefined, next: wantNext }, signal)
+export function pollRoom(room: TvRoom, k: number | null, signal?: AbortSignal): Promise<PollResult> {
+  return post<PollResult>(room.code, { action: 'poll', token: room.token, k: k ?? undefined }, signal)
 }
 
 export async function kickPlayer(room: TvRoom, pid: string): Promise<void> {
@@ -96,10 +95,6 @@ export async function joinRoom(s: PlayerSession): Promise<void> {
 
 export async function sendGuess(s: PlayerSession, k: number, at: LonLat): Promise<void> {
   await post(s.code, { action: 'guess', ...auth(s), k, at })
-}
-
-export async function askNext(s: PlayerSession, k: number): Promise<void> {
-  await post(s.code, { action: 'next', ...auth(s), k })
 }
 
 export async function leaveRoom(s: PlayerSession): Promise<void> {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Header } from '../components/Layout'
 import { MapCanvas, type MapDash, type MapPin, type MapView } from '../components/MapView'
+import { QrCode } from '../components/QrCode'
 import { GiftIcon, SymbolBadge, symbolOf } from '../components/Symbols'
 import { useFullscreen, useWakeLock } from '../lib/screen'
 import { CODE_RE, fetchState } from '../lib/tv'
@@ -84,14 +85,14 @@ export function TvScreen({ code, world, onLeave }: Props) {
           </Centered>
         ) : !state ? (
           <Centered>
-            <p className="tv-big">{conn === 'error' ? 'Keine Verbindung …' : 'Warte auf das Handy …'}</p>
+            <p className="tv-big">{conn === 'error' ? 'Keine Verbindung …' : 'Warte auf den Raum …'}</p>
             <p className="tv-mid">
               Raumcode <strong className="room-code big">{code}</strong>
             </p>
-            <p className="tv-small">Auf dem Handy im Start-Bildschirm den Raumcode erzeugen – dieser Fernseher verbindet sich automatisch.</p>
+            <p className="tv-small">Stimmt der Code? Sobald der Raum offen ist, verbindet sich dieser Fernseher automatisch.</p>
           </Centered>
         ) : (
-          <TvContent state={state} world={world} />
+          <TvContent state={state} world={world} code={code} />
         )}
         {state && conn === 'error' && <div className="tv-conn">Verbindung unterbrochen …</div>}
       </main>
@@ -136,10 +137,44 @@ export function roomMapProps(state: TvState, byId: Map<string, TvPlayer>): RoomM
   return { pins: [], dashes: [], view: null, target: null, gifts: [] }
 }
 
-export function TvContent({ state, world, children }: { state: TvState; world: World | null; children?: ReactNode }) {
+export function TvContent({ state, world, code, children }: { state: TvState; world: World | null; code?: string; children?: ReactNode }) {
   const byId = useMemo(() => new Map(state.players.map((p) => [p.id, p])), [state.players])
 
   const mapProps = useMemo(() => roomMapProps(state, byId), [state, byId])
+
+  // Mitspiel-Raum: Der Fernseher zeigt QR-Code und Raumcode zum Beitreten
+  if (state.s === 'lobby' && state.m === 'multi' && code) {
+    const joinUrl = `${window.location.origin}/?join=${code}`
+    return (
+      <div className="tv-layout host-lobby">
+        <div className="tv-col">
+          <div className="tv-info">
+            <p className="tv-meta">Gleich geht’s los!</p>
+            <h2 className="tv-question">Macht mit!</h2>
+            <p className="tv-small">
+              Handy-Kamera auf den QR-Code richten – oder <strong>{window.location.host}</strong> öffnen und den Raumcode eingeben.
+            </p>
+            {state.players.length === 0 ? (
+              <p className="tv-mid waiting">Noch niemand da …</p>
+            ) : (
+              <ul className="tv-players">
+                {state.players.map((p) => (
+                  <li key={p.id} className="done">
+                    <PlayerName p={p} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+        <div className="host-join">
+          <QrCode text={joinUrl} size={260} label={`QR-Code zum Beitreten in Raum ${code}`} />
+          <p className="tv-mid">Raumcode</p>
+          <p className="room-code big">{code}</p>
+        </div>
+      </div>
+    )
+  }
 
   let info
   if (state.s === 'lobby') {

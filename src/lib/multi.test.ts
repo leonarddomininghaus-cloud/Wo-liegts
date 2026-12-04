@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { allAnswered, buildRoomState, newMultiGame, nextMulti, revealMulti, rosterFrom, skipMulti, syncPlayers } from './multi'
+import {
+  allAnswered,
+  buildRoomState,
+  canSwapNext,
+  newMultiGame,
+  nextMulti,
+  revealMulti,
+  rosterFrom,
+  skipMulti,
+  swapNext,
+  syncPlayers,
+  upcoming,
+} from './multi'
 import type { Question } from './types'
 
 const q = (name: string, at: [number, number]): Question => ({ c: 'Test', q: name, a: name, i: '', r: 0, t: 'p', land: null, g: [[at]] })
@@ -75,5 +87,29 @@ describe('Mitspiel-Runde', () => {
     if (s.s === 'question') expect(s.done).toEqual(['a'])
     const lobby = buildRoomState(null, players, {}, null)
     expect(lobby).toMatchObject({ s: 'lobby', m: 'multi', k: 0 })
+  })
+})
+
+describe('Vorschau und Tauschen der nächsten Frage', () => {
+  const players = [{ id: 'a', name: 'Anna', symbol: 0 }]
+  const extra = q('Paris', [2.35, 48.86])
+
+  it('zeigt die nächste Frage, aber nicht im öffentlichen Stand', () => {
+    const g = newMultiGame(players, QS)
+    expect(upcoming(g)?.q).toBe('Rom')
+    expect(JSON.stringify(buildRoomState(g, players, {}, null))).not.toContain('Rom')
+    const last = nextMulti(revealMulti(g, {}, noCountry))
+    expect(upcoming(last)).toBeNull()
+  })
+
+  it('tauscht gegen eine noch nicht gespielte Frage', () => {
+    const g = newMultiGame(players, QS)
+    const pool = [...QS, extra]
+    expect(canSwapNext(g, pool)).toBe(true)
+    const s = swapNext(g, pool, () => 0)
+    expect(s.questions.map((x) => x.q)).toEqual(['Aachen', 'Paris'])
+    expect(s.qIndex).toBe(0)
+    expect(canSwapNext(g, QS)).toBe(false)
+    expect(swapNext(g, QS)).toBe(g)
   })
 })

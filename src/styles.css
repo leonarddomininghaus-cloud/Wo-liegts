@@ -1056,7 +1056,7 @@ input[type='range'] {
   }
 }
 
-/* ---------- Mitspiel-Raum: Spielleiter ---------- */
+/* ---------- Mitspiel-Raum: Fernseher ---------- */
 .tv-col {
   min-height: 0;
   overflow-y: auto;
@@ -1065,29 +1065,6 @@ input[type='range'] {
 }
 .tv-col > .tv-info {
   overflow: visible;
-}
-.host-controls {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 0 2.4vw 2.4vw;
-  margin-top: auto;
-}
-.host .tv-col > .host-controls {
-  position: sticky;
-  bottom: 0;
-  background: var(--cream);
-  padding-top: 14px;
-  box-shadow: 0 -10px 14px -12px rgba(36, 20, 22, 0.35);
-}
-.host-lobby .host-controls {
-  padding: 1.4vh 0 0;
-}
-.host-controls .btn.big {
-  min-height: 64px;
-  font-size: clamp(1.2rem, 1.5vw, 1.6rem);
-  padding: 0 30px;
 }
 .host-join {
   display: flex;
@@ -1118,12 +1095,6 @@ input[type='range'] {
 .tv-mid.waiting {
   color: var(--muted);
 }
-.tv-players .icon-btn {
-  width: 40px;
-  height: 40px;
-  flex-basis: 40px;
-  font-size: 1.3rem;
-}
 @media (max-width: 899px) {
   .host-join {
     padding: 20px;
@@ -1133,21 +1104,129 @@ input[type='range'] {
   }
 }
 
-/* ---------- Mitspiel-Raum: Handy ---------- */
-.sticky-actions {
-  position: sticky;
-  bottom: -14px;
-  margin-bottom: -14px;
-  padding: 10px 0 14px;
+/* ---------- Mitspiel-Raum: Spielleiter (privat) ---------- */
+.mod {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   background: var(--cream);
+  padding: 26px 14px 0;
+}
+.mod-col {
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mod-col > h2 {
+  font-size: 1.6rem;
+}
+.mod-note {
+  margin: 0;
+  font-weight: 700;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.mod-solution {
+  background: #fff4cc;
+  border: 2px solid var(--gold);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-weight: 800;
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+.mod-label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--gold-dark);
+}
+.mod-info {
+  display: block;
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-top: 4px;
+}
+.mod-players {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mod-players li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+.mod-pname {
+  flex: 1;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mod-check {
+  font-weight: 800;
+  color: var(--muted);
+  min-width: 1.5em;
+  text-align: center;
+}
+.mod-players li.done .mod-check {
+  color: #1f6b3c;
+}
+.mod-next {
+  border-style: dashed;
+  border-color: var(--border-pink);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.mod-next h3,
+.mod-next p {
+  margin: 0;
+}
+.mod-next-q {
+  font-family: 'Lilita One', sans-serif;
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+.mod-qr summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 800;
+}
+.mod-qr .qr {
+  display: block;
+  margin: 6px auto 4px;
+  border-radius: 12px;
+}
+.mod-abort {
+  align-self: flex-start;
+}
+.mod-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--cream);
+  padding: 10px 0 16px;
   box-shadow: 0 -10px 14px -12px rgba(36, 20, 22, 0.35);
 }
-@media (min-width: 900px) {
-  .sticky-actions {
-    bottom: -20px;
-    margin-bottom: -20px;
-    padding-bottom: 20px;
-  }
+.host .icon-btn {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+}
+
+/* ---------- Mitspiel-Raum: Handy ---------- */
+.wait-next {
+  font-weight: 700;
+  margin: 0;
 }
 .panel > form {
   display: flex;
