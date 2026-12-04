@@ -1,4 +1,5 @@
 import defaults from '../data/questions.json'
+import retired from '../data/retiredQuestions.json'
 import type { LonLat, QType, Question, StoredQuestion } from './types'
 
 const KEY = 'woliegts.questions.v1'
@@ -157,6 +158,19 @@ export function mergeNewDefaults(
   return { questions: add.length ? [...stored, ...add] : stored, seen: [...known], added: add.length }
 }
 
+const sig = ({ c, q, a, i, r, t, land, g }: Question) => JSON.stringify([c, q, a, i, r, t, land, g])
+
+/** Standardfragen, die aus questions.json entfernt wurden (z. B. weil sie doppelt waren).
+ *  Unveränderte Kopien davon fliegen beim Laden auch aus dem Gerätespeicher; selbst
+ *  bearbeitete Kopien bleiben erhalten. */
+export const RETIRED_DEFAULTS: Question[] = validateQuestions(retired).ok
+
+export function dropRetired(stored: Question[], gone: Question[] = RETIRED_DEFAULTS): Question[] {
+  const drop = new Set(gone.map(sig))
+  const kept = stored.filter((q) => !drop.has(sig(q)))
+  return kept.length === stored.length ? stored : kept
+}
+
 function loadSeen(): string[] | null {
   try {
     const s: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null')
@@ -179,7 +193,7 @@ export function loadQuestions(): StoredQuestion[] {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
-      const stored = validateQuestions(JSON.parse(raw)).ok
+      const stored = dropRetired(validateQuestions(JSON.parse(raw)).ok)
       const m = mergeNewDefaults(stored, defs, loadSeen())
       saveSeen(m.seen)
       return withIds(m.questions)

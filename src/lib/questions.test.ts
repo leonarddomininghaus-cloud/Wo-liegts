@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import defaults from '../data/questions.json'
-import { isComplete, LEGACY_DEFAULTS, mergeNewDefaults, validateQuestions } from './questions'
+import {
+  dropRetired,
+  isComplete,
+  LEGACY_DEFAULTS,
+  mergeNewDefaults,
+  RETIRED_DEFAULTS,
+  validateQuestions,
+} from './questions'
 import type { Question } from './types'
 
 describe('Standard-Fragenkatalog', () => {
@@ -25,6 +32,23 @@ describe('Fragenkatalog-Inhalt', () => {
     const count = new Map<string, number>()
     for (const q of qs) count.set(q.c, (count.get(q.c) ?? 0) + 1)
     for (const [c, n] of count) if (c !== 'Weihnachtsfeier') expect(n, c).toBeGreaterThanOrEqual(50)
+  })
+})
+
+describe('Entfernte Standardfragen', () => {
+  const defs = validateQuestions(defaults).ok
+  it('stehen nicht mehr im Katalog', () => {
+    expect(RETIRED_DEFAULTS.length).toBeGreaterThan(0)
+    const keys = new Set(defs.map((q) => `${q.c}|${q.q}`))
+    for (const q of RETIRED_DEFAULTS) expect(keys.has(`${q.c}|${q.q}`), q.q).toBe(false)
+  })
+  it('verschwinden unverändert aus dem Gerätespeicher, bearbeitete Kopien bleiben', () => {
+    const [old] = RETIRED_DEFAULTS
+    const [first] = defs
+    if (!old || !first) throw new Error('Testdaten fehlen')
+    const edited: Question = { ...old, a: old.a + ' (eigene Antwort)' }
+    expect(dropRetired([first, old, edited])).toEqual([first, edited])
+    expect(dropRetired([first])).toEqual([first])
   })
 })
 
