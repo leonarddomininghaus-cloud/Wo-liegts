@@ -135,17 +135,60 @@ export function defaultQuestions(): StoredQuestion[] {
   return withIds(validateQuestions(defaults).ok)
 }
 
+const SEEN_KEY = 'woliegts.defaultsSeen.v1'
+/** So viele Standardfragen gab es, bevor neue Standardfragen automatisch ergänzt wurden.
+ *  Die ersten Einträge in questions.json bleiben deshalb in dieser Reihenfolge stehen. */
+export const LEGACY_DEFAULTS = 91
+
+const qKey = (q: Pick<Question, 'c' | 'q'>) => `${q.c}\u0000${q.q}`
+
+/** Hängt Standardfragen an, die dieses Gerät noch nie angeboten bekommen hat.
+ *  Eigene Fragen bleiben unverändert, gelöschte Standardfragen kommen nicht zurück.
+ *  seen = Schlüssel aller schon angebotenen Standardfragen (null beim ersten Mal). */
+export function mergeNewDefaults(
+  stored: Question[],
+  defaults: Question[],
+  seen: string[] | null,
+): { questions: Question[]; seen: string[]; added: number } {
+  const known = new Set(seen ?? [...stored, ...defaults.slice(0, LEGACY_DEFAULTS)].map(qKey))
+  const have = new Set(stored.map(qKey))
+  const add = defaults.filter((q) => !known.has(qKey(q)) && !have.has(qKey(q)))
+  for (const q of defaults) known.add(qKey(q))
+  return { questions: add.length ? [...stored, ...add] : stored, seen: [...known], added: add.length }
+}
+
+function loadSeen(): string[] | null {
+  try {
+    const s: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null')
+    return Array.isArray(s) ? s.filter((x): x is string => typeof x === 'string') : null
+  } catch {
+    return null
+  }
+}
+
+function saveSeen(seen: string[]): void {
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify(seen))
+  } catch {
+    /* Speicher voll o. ä. */
+  }
+}
+
 export function loadQuestions(): StoredQuestion[] {
+  const defs = validateQuestions(defaults).ok
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
-      const v = validateQuestions(JSON.parse(raw))
-      return withIds(v.ok)
+      const stored = validateQuestions(JSON.parse(raw)).ok
+      const m = mergeNewDefaults(stored, defs, loadSeen())
+      saveSeen(m.seen)
+      return withIds(m.questions)
     }
   } catch {
     /* ignorieren */
   }
-  return defaultQuestions()
+  saveSeen(defs.map(qKey))
+  return withIds(defs)
 }
 
 export function saveQuestions(qs: StoredQuestion[]): void {
