@@ -68,7 +68,7 @@ minus Volltreffer-Radius, mindestens 0. Punkte = round(100 · e^(−Entfernung/1
 
 ## Fragen
 
-Der Standard-Fragenkatalog liegt in `src/data/questions.json` (541 Fragen, mindestens 50 je
+Der Standard-Fragenkatalog liegt in `src/data/questions.json` (542 Fragen, mindestens 50 je
 Kategorie). Eigene Fragen lassen sich im Fragen-Editor der App anlegen (gespeichert im Browser)
 und als JSON exportieren/importieren.
 
