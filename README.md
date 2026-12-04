@@ -36,7 +36,12 @@ Fernseher-Modus werden dann mit einem Hinweis ausgeblendet.
    (bis zur Auflösung lässt sich der Tipp noch ändern). Sobald alle getippt haben, kommt die
    Auflösung von selbst – oder vorher mit „Jetzt auflösen“.
 5. **Weiter:** Nur der Spielleiter schaltet mit „Nächste Frage“ weiter. Er sieht schon vorher, welche
-   Frage als Nächstes kommt (samt Lösung), und kann sie mit „Andere Frage nehmen“ austauschen.
+   Frage als Nächstes kommt (samt Lösung), und kann sie austauschen:
+   - **„Frage aussuchen“** öffnet alle Fragen aus allen Kategorien – mit Suche und Kategorie-Auswahl.
+     Die gewählte Frage ersetzt die geplante nächste; kommt sie später ohnehin dran, wird sie nur
+     vorgezogen. Schon gestellte Fragen sind ausgegraut.
+   - **„Zufällig andere“** nimmt eine zufällige, noch nicht gespielte Frage aus den gewählten Kategorien.
+   - Bei der letzten Frage hängt **„Noch eine Frage anhängen“** eine weitere an.
 
 Gut zu wissen:
 
@@ -47,7 +52,7 @@ Gut zu wissen:
 - Nachzügler können jederzeit mit dem Code dazukommen; Mitspieler-Handys sind nach Neuladen sofort
   wieder im Spiel.
 - In der Lobby lassen sich Mitspieler mit × entfernen; „Ändern“ führt zu den Einstellungen,
-  der Raum bleibt dabei offen.
+  der Raum bleibt dabei offen. Mit „Erste Frage aussuchen“ legst du fest, womit das Spiel beginnt.
 - Ein Raum verfällt 12 Stunden nach der letzten Aktivität; „×“ schließt ihn sofort.
 - Verbrauch: Jedes Gerät fragt etwa einmal pro Sekunde nach dem Spielstand. Eine Stunde mit
   8 Handys und Fernseher braucht grob 45.000 Redis-Befehle; der Gratis-Tarif von Upstash hat

@@ -2,15 +2,19 @@ import { describe, expect, it } from 'vitest'
 import {
   allAnswered,
   buildRoomState,
+  canPickNext,
   canSwapNext,
   newMultiGame,
   nextMulti,
+  pickNext,
   revealMulti,
   rosterFrom,
   skipMulti,
+  slotOf,
   swapNext,
   syncPlayers,
   upcoming,
+  withFirst,
 } from './multi'
 import type { Question } from './types'
 
@@ -111,5 +115,66 @@ describe('Vorschau und Tauschen der nächsten Frage', () => {
     expect(s.qIndex).toBe(0)
     expect(canSwapNext(g, QS)).toBe(false)
     expect(swapNext(g, QS)).toBe(g)
+  })
+})
+
+describe('Nächste Frage aussuchen', () => {
+  const players = [{ id: 'a', name: 'Anna', symbol: 0 }]
+  const A = q('Aachen', [6.08, 50.78])
+  const R = q('Rom', [12.5, 41.9])
+  const P = q('Paris', [2.35, 48.86])
+  const L = q('Lissabon', [-9.14, 38.72])
+  const names = (g: { questions: { q: string }[] }) => g.questions.map((x) => x.q)
+  const nextRound = (g: ReturnType<typeof newMultiGame>) => nextMulti(revealMulti(g, {}, noCountry))
+
+  it('kennt den Platz jeder Frage im Spiel', () => {
+    const g = nextRound(newMultiGame(players, [A, R, P, L]))
+    expect(slotOf(g, A)).toEqual({ kind: 'asked' })
+    expect(slotOf(g, R)).toEqual({ kind: 'current' })
+    expect(slotOf(g, P)).toEqual({ kind: 'next' })
+    expect(slotOf(g, L)).toEqual({ kind: 'later', n: 4 })
+    expect(slotOf(g, q('Oslo', [10.75, 59.91]))).toBeNull()
+  })
+
+  it('ersetzt die geplante nächste Frage durch eine neue', () => {
+    const g = newMultiGame(players, [A, R, P])
+    const p = pickNext(g, L)
+    expect(names(p)).toEqual(['Aachen', 'Lissabon', 'Paris'])
+    expect(upcoming(p)?.q).toBe('Lissabon')
+    expect(p.k).toBe(g.k) // die offene Frage bleibt unverändert
+  })
+
+  it('zieht eine später geplante Frage vor, ohne etwas zu verlieren', () => {
+    const g = newMultiGame(players, [A, R, P, L])
+    expect(names(pickNext(g, L))).toEqual(['Aachen', 'Lissabon', 'Rom', 'Paris'])
+  })
+
+  it('hängt bei der letzten Frage eine weitere an', () => {
+    const last = nextRound(newMultiGame(players, [A, R]))
+    expect(upcoming(last)).toBeNull()
+    const p = pickNext(last, P)
+    expect(names(p)).toEqual(['Aachen', 'Rom', 'Paris'])
+    expect(upcoming(p)?.q).toBe('Paris')
+    expect(nextRound(p).phase).toBe('turn')
+  })
+
+  it('lässt gestellte, aktuelle und schon nächste Fragen in Ruhe', () => {
+    const g = nextRound(newMultiGame(players, [A, R, P]))
+    for (const x of [A, R, P]) {
+      expect(canPickNext(g, x)).toBe(false)
+      expect(pickNext(g, x)).toBe(g)
+    }
+    const fin = nextRound(nextRound(g))
+    expect(fin.phase).toBe('final')
+    expect(canPickNext(fin, L)).toBe(false)
+  })
+
+  it('setzt eine ausgesuchte erste Frage an den Anfang', () => {
+    expect(names({ questions: withFirst([A, R, P], P, 3) })).toEqual(['Paris', 'Aachen', 'Rom'])
+    expect(names({ questions: withFirst([A, R, P], L, 3) })).toEqual(['Lissabon', 'Aachen', 'Rom'])
+    expect(names({ questions: withFirst([A, R], L, 5) })).toEqual(['Lissabon', 'Aachen', 'Rom'])
+    expect(names({ questions: withFirst([A, R], L) })).toEqual(['Lissabon', 'Aachen', 'Rom'])
+    expect(withFirst([A, R], null, 2)).toEqual([A, R])
+    expect(names({ questions: withFirst([], L, 5) })).toEqual(['Lissabon'])
   })
 })
