@@ -539,5 +539,6 @@
 {"c":"Sport","q":"Wo fand 1950 das erste Rennen der Formel-1-Weltmeisterschaft statt?","a":"Silverstone, England","i":"","r":15,"t":"p","land":null,"g":[[[-1.0169,52.0786]]]},
 {"c":"Sport","q":"Wo wird die Darts-WM ausgetragen?","a":"Alexandra Palace („Ally Pally“) in London","i":"","r":15,"t":"p","land":null,"g":[[[-0.1307,51.5942]]]},
 {"c":"Sport","q":"Wo wird jedes Jahr das Golfturnier „The Masters“ gespielt?","a":"Augusta, Georgia (USA)","i":"","r":15,"t":"p","land":null,"g":[[[-82.0206,33.5031]]]},
-{"c":"Sport","q":"Wo fand 2024 das Finale der Fußball-EM statt?","a":"Im Olympiastadion Berlin","i":"Spanien schlug England mit 2:1.","r":15,"t":"p","land":null,"g":[[[13.2395,52.5147]]]}
+{"c":"Sport","q":"Wo fand 2024 das Finale der Fußball-EM statt?","a":"Im Olympiastadion Berlin","i":"Spanien schlug England mit 2:1.","r":15,"t":"p","land":null,"g":[[[13.2395,52.5147]]]},
+{"c":"Weihnachtsfeier","q":"Wo kommt Anni her?","a":"Deutsch Thierau (Ortsteil Frenzelswalde), Kreis Heiligenbeil, Ostpreußen – heute Russland (Oblast Kaliningrad)","i":"Der Ort heißt heute Iwanzowo und ist verlassen. Die russisch-polnische Grenze verläuft direkt am südlichen Ortsrand – ein paar Meter weiter wäre es schon Polen.","r":20,"t":"p","land":null,"g":[[[20.08333,54.41667]]]}
 ]
