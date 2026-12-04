@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Header } from '../components/Layout'
 import { MapCanvas, type MapDash, type MapPin, type MapView } from '../components/MapView'
 import { GiftIcon, SymbolBadge, symbolOf } from '../components/Symbols'
+import { useFullscreen, useWakeLock } from '../lib/screen'
 import { CODE_RE, fetchState } from '../lib/tv'
 import type { TvPlayer, TvState } from '../lib/tvTypes'
-import type { LonLat } from '../lib/types'
+import type { LonLat, QType } from '../lib/types'
 import { formatKm } from '../lib/util'
 import type { World } from '../lib/world'
 
@@ -56,31 +57,8 @@ export function TvScreen({ code, world, onLeave }: Props) {
     }
   }, [code, valid])
 
-  // Bildschirm wach halten
-  useEffect(() => {
-    let lock: { release: () => Promise<void> } | null = null
-    const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }
-    const req = () => {
-      if (document.visibilityState === 'visible' && nav.wakeLock) nav.wakeLock.request('screen').then((l) => (lock = l), () => {})
-    }
-    req()
-    document.addEventListener('visibilitychange', req)
-    return () => {
-      document.removeEventListener('visibilitychange', req)
-      void lock?.release().catch(() => {})
-    }
-  }, [])
-
-  const [fs, setFs] = useState(false)
-  useEffect(() => {
-    const on = () => setFs(!!document.fullscreenElement)
-    document.addEventListener('fullscreenchange', on)
-    return () => document.removeEventListener('fullscreenchange', on)
-  }, [])
-  const toggleFs = () => {
-    if (document.fullscreenElement) void document.exitFullscreen()
-    else void document.documentElement.requestFullscreen?.().catch(() => {})
-  }
+  useWakeLock()
+  const [fs, toggleFs] = useFullscreen()
 
   const headerRight = (
     <>
@@ -121,11 +99,11 @@ export function TvScreen({ code, world, onLeave }: Props) {
   )
 }
 
-function Centered({ children }: { children: React.ReactNode }) {
+function Centered({ children }: { children: ReactNode }) {
   return <div className="tv-center">{children}</div>
 }
 
-function PlayerName({ p }: { p: TvPlayer | undefined }) {
+export function PlayerName({ p }: { p: TvPlayer | undefined }) {
   if (!p) return null
   return (
     <span className="tv-player">
@@ -134,23 +112,34 @@ function PlayerName({ p }: { p: TvPlayer | undefined }) {
   )
 }
 
-function TvContent({ state, world }: { state: TvState; world: World | null }) {
+export interface RoomMap {
+  pins: MapPin[]
+  dashes: MapDash[]
+  view: MapView | null
+  target: { t: QType; g: LonLat[][]; land: string | null; r: number } | null
+  gifts: LonLat[]
+}
+
+/** Kartendaten für Auflösung und Endstand (Fernseher und Mitspieler-Handys). */
+export function roomMapProps(state: TvState, byId: Map<string, TvPlayer>): RoomMap {
+  if (state.s === 'reveal') {
+    const pins: MapPin[] = state.rows.map((r) => ({ id: r.id, at: r.at, symbol: byId.get(r.id)?.symbol ?? 0 }))
+    const dashes: MapDash[] = state.rows.filter((r) => r.nearest && r.km > 0).map((r) => ({ from: r.at, to: r.nearest! }))
+    const pts: LonLat[] = [...pins.map((p) => p.at), ...state.rows.flatMap((r) => (r.nearest ? [r.nearest] : []))]
+    if (state.t !== 'c') pts.push(...state.g.flat())
+    const view: MapView = { key: `r${state.k ?? ''}${state.n}-${state.q}`, points: pts, countryIds: state.t === 'c' && state.land ? [state.land] : [] }
+    return { pins, dashes, view, target: { t: state.t, g: state.g, land: state.land, r: state.r }, gifts: [] }
+  }
+  if (state.s === 'final') {
+    return { pins: [], dashes: [], view: { key: `f${state.gifts.length}`, points: state.gifts, countryIds: [] }, target: null, gifts: state.gifts }
+  }
+  return { pins: [], dashes: [], view: null, target: null, gifts: [] }
+}
+
+export function TvContent({ state, world, children }: { state: TvState; world: World | null; children?: ReactNode }) {
   const byId = useMemo(() => new Map(state.players.map((p) => [p.id, p])), [state.players])
 
-  const mapProps = useMemo(() => {
-    if (state.s === 'reveal') {
-      const pins: MapPin[] = state.rows.map((r) => ({ id: r.id, at: r.at, symbol: byId.get(r.id)?.symbol ?? 0 }))
-      const dashes: MapDash[] = state.rows.filter((r) => r.nearest && r.km > 0).map((r) => ({ from: r.at, to: r.nearest! }))
-      const pts: LonLat[] = [...pins.map((p) => p.at), ...state.rows.flatMap((r) => (r.nearest ? [r.nearest] : []))]
-      if (state.t !== 'c') pts.push(...state.g.flat())
-      const view: MapView = { key: `r${state.n}-${state.q}`, points: pts, countryIds: state.t === 'c' && state.land ? [state.land] : [] }
-      return { pins, dashes, view, target: { t: state.t, g: state.g, land: state.land, r: state.r }, gifts: [] as LonLat[] }
-    }
-    if (state.s === 'final') {
-      return { pins: [], dashes: [], view: { key: `f${state.gifts.length}`, points: state.gifts, countryIds: [] }, target: null, gifts: state.gifts }
-    }
-    return { pins: [], dashes: [], view: null, target: null, gifts: [] as LonLat[] }
-  }, [state, byId])
+  const mapProps = useMemo(() => roomMapProps(state, byId), [state, byId])
 
   let info
   if (state.s === 'lobby') {
@@ -186,7 +175,9 @@ function TvContent({ state, world }: { state: TvState; world: World | null }) {
             return (
               <li key={p.id} className={done ? 'done' : p.id === state.current ? 'current' : ''}>
                 <PlayerName p={p} />
-                <span className="tv-check">{done ? '✓ hat getippt' : p.id === state.current ? 'tippt gerade …' : 'wartet'}</span>
+                <span className="tv-check">
+                  {done ? '✓ hat getippt' : p.id === state.current ? 'tippt gerade …' : state.current ? 'wartet' : 'überlegt noch …'}
+                </span>
               </li>
             )
           })}
@@ -259,7 +250,10 @@ function TvContent({ state, world }: { state: TvState; world: World | null }) {
 
   return (
     <div className="tv-layout">
-      {info}
+      <div className="tv-col">
+        {info}
+        {children}
+      </div>
       <div className="tv-map">
         <MapCanvas
           world={world}

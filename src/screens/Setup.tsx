@@ -3,6 +3,7 @@ import { Shell } from '../components/Layout'
 import { MapCanvas } from '../components/MapView'
 import { SYMBOLS, SymbolBadge, symbolOf } from '../components/Symbols'
 import { pickQuestions, type QuestionCount, type Settings } from '../lib/game'
+import type { PlayMode } from '../lib/multi'
 import { categoriesOf, isComplete, newId } from '../lib/questions'
 import { CODE_RE, normalizeCode, type TvAvailability, type TvRoom } from '../lib/tv'
 import type { Player, StoredQuestion } from '../lib/types'
@@ -32,6 +33,14 @@ interface Props {
   onConnectTv: () => Promise<void>
   onDisconnectTv: () => void
   onBecomeTv: (code: string) => void
+  mode: PlayMode
+  setMode: (m: PlayMode) => void
+  hostRoom: TvRoom | null
+  onOpenRoom: () => Promise<void>
+  onBackToRoom: () => void
+  onCloseRoom: () => void
+  onJoin: (code: string) => void
+  resumeCode: string | null
 }
 
 export function SetupScreen(props: Props) {
@@ -45,6 +54,20 @@ export function SetupScreen(props: Props) {
     return m
   }, [complete])
   const selected = new Set(settings.categories ?? cats)
+  const multiOk = props.tvAvail === 'ok'
+  const multi = multiOk && props.mode === 'multi'
+  const [opening, setOpening] = useState(false)
+  const [openError, setOpenError] = useState<string | null>(null)
+  const openRoom = async () => {
+    setOpening(true)
+    setOpenError(null)
+    try {
+      await props.onOpenRoom()
+    } catch (e) {
+      setOpenError(e instanceof Error ? e.message : 'Der Raum konnte nicht geöffnet werden.')
+      setOpening(false)
+    }
+  }
   const available = pickQuestions(complete, { ...settings, order: 'list', count: 'all' }).length
   const roundSize = settings.count === 'all' ? available : Math.min(settings.count, available)
 
@@ -77,46 +100,96 @@ export function SetupScreen(props: Props) {
 
   const panel = (
     <div className="setup">
+      {multiOk && <JoinCard onJoin={props.onJoin} resumeCode={props.resumeCode} />}
+
       <section className="card">
-        <h2>Mitspieler</h2>
-        <ul className="player-list">
-          {players.map((p, i) => (
-            <li key={p.id} className="player-row">
-              <button
-                type="button"
-                className="symbol-btn"
-                onClick={() => cycleSymbol(p.id)}
-                aria-label={`Symbol wechseln (jetzt: ${symbolOf(p.symbol).name})`}
-                title="Antippen für nächstes freies Symbol"
-              >
-                <SymbolBadge symbol={p.symbol} size={44} />
-              </button>
-              <input
-                className="text-input"
-                value={p.name}
-                maxLength={20}
-                placeholder={`Spieler ${i + 1}`}
-                aria-label={`Name von Spieler ${i + 1}`}
-                onChange={(e) => setPlayers(players.map((x) => (x.id === p.id ? { ...x, name: e.target.value } : x)))}
-              />
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => setPlayers(players.filter((x) => x.id !== p.id))}
-                disabled={players.length <= 1}
-                aria-label={`Spieler ${i + 1} entfernen`}
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
-        {players.length < MAX_PLAYERS && (
-          <button type="button" className="btn secondary wide" onClick={addPlayer}>
-            + Mitspieler hinzufügen
+        <h2>Wie spielt ihr?</h2>
+        <div className="segmented mode-switch" role="radiogroup" aria-label="Spielweise">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={multi}
+            className={multi ? 'on' : ''}
+            disabled={!multiOk}
+            onClick={() => props.setMode('multi')}
+          >
+            Jeder am eigenen Handy
           </button>
+          <button type="button" role="radio" aria-checked={!multi} className={!multi ? 'on' : ''} onClick={() => props.setMode('pass')}>
+            Ein Handy reihum
+          </button>
+        </div>
+        {!multiOk && props.tvAvail !== 'checking' && (
+          <p className="hint">
+            {props.tvAvail === 'offline'
+              ? 'Mit eigenen Handys spielen geht nur mit Internet.'
+              : 'Mit eigenen Handys spielen braucht Upstash Redis (siehe README).'}
+          </p>
         )}
-        <p className="hint">Tipp: Symbol antippen, um es zu wechseln.</p>
+        {multi ? (
+          props.hostRoom ? (
+            <div className="room-open">
+              <p>
+                Dein Raum <strong className="room-code">{props.hostRoom.code}</strong> ist offen.
+              </p>
+              <p className="hint">Geänderte Kategorien und Fragenanzahl gelten ab dem nächsten Spielstart im Raum.</p>
+              <div className="row gap-s wrap">
+                <button type="button" className="btn primary grow" onClick={props.onBackToRoom}>
+                  Zurück zum Raum
+                </button>
+                <button type="button" className="btn secondary" onClick={props.onCloseRoom}>
+                  Raum schließen
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="hint">
+              Öffne den Raum auf dem Laptop am Fernseher. Alle anderen treten mit dem eigenen Handy bei – per QR-Code oder Raumcode – und
+              tippen gleichzeitig. Bis zu 8 Mitspieler.
+            </p>
+          )
+        ) : (
+          <>
+            <ul className="player-list">
+              {players.map((p, i) => (
+                <li key={p.id} className="player-row">
+                  <button
+                    type="button"
+                    className="symbol-btn"
+                    onClick={() => cycleSymbol(p.id)}
+                    aria-label={`Symbol wechseln (jetzt: ${symbolOf(p.symbol).name})`}
+                    title="Antippen für nächstes freies Symbol"
+                  >
+                    <SymbolBadge symbol={p.symbol} size={44} />
+                  </button>
+                  <input
+                    className="text-input"
+                    value={p.name}
+                    maxLength={20}
+                    placeholder={`Spieler ${i + 1}`}
+                    aria-label={`Name von Spieler ${i + 1}`}
+                    onChange={(e) => setPlayers(players.map((x) => (x.id === p.id ? { ...x, name: e.target.value } : x)))}
+                  />
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => setPlayers(players.filter((x) => x.id !== p.id))}
+                    disabled={players.length <= 1}
+                    aria-label={`Spieler ${i + 1} entfernen`}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {players.length < MAX_PLAYERS && (
+              <button type="button" className="btn secondary wide" onClick={addPlayer}>
+                + Mitspieler hinzufügen
+              </button>
+            )}
+            <p className="hint">Tipp: Symbol antippen, um es zu wechseln.</p>
+          </>
+        )}
       </section>
 
       <section className="card">
@@ -189,14 +262,31 @@ export function SetupScreen(props: Props) {
         </p>
       </section>
 
-      <button type="button" className="btn primary big wide" onClick={props.onStart} disabled={roundSize === 0 || !world}>
-        {world ? 'Los geht’s!' : 'Karte wird geladen …'}
-      </button>
+      {multi ? (
+        !props.hostRoom && (
+          <>
+            <button type="button" className="btn primary big wide" onClick={openRoom} disabled={opening || roundSize === 0}>
+              {opening ? 'Öffne den Raum …' : 'Raum öffnen'}
+            </button>
+            {openError && (
+              <p className="status error" role="alert">
+                {openError}
+              </p>
+            )}
+          </>
+        )
+      ) : (
+        <>
+          <button type="button" className="btn primary big wide" onClick={props.onStart} disabled={roundSize === 0 || !world}>
+            {world ? 'Los geht’s!' : 'Karte wird geladen …'}
+          </button>
 
-      <section className="card">
-        <h2>Fernseher</h2>
-        <TvSection {...props} />
-      </section>
+          <section className="card">
+            <h2>Fernseher</h2>
+            <TvSection {...props} />
+          </section>
+        </>
+      )}
 
       <button type="button" className="btn secondary wide" onClick={props.onEditor}>
         Fragen bearbeiten
@@ -205,6 +295,44 @@ export function SetupScreen(props: Props) {
   )
 
   return <Shell tallPanel panel={panel} map={<MapCanvas world={world} interactive ariaLabel="Weltkarte (Vorschau)" />} />
+}
+
+function JoinCard({ onJoin, resumeCode }: { onJoin: (code: string) => void; resumeCode: string | null }) {
+  const [code, setCode] = useState('')
+  return (
+    <section className="card join-card">
+      <h2>Mitspielen</h2>
+      <p className="hint">Hat schon jemand einen Raum geöffnet? Gib den Raumcode vom Fernseher ein.</p>
+      <form
+        className="row gap-s"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (CODE_RE.test(code)) onJoin(code)
+        }}
+      >
+        <input
+          className="text-input code-input"
+          value={code}
+          onChange={(e) => setCode(normalizeCode(e.target.value))}
+          placeholder="CODE"
+          aria-label="Raumcode zum Mitspielen"
+          autoCapitalize="characters"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          inputMode="text"
+        />
+        <button type="submit" className="btn primary grow" disabled={!CODE_RE.test(code)}>
+          Beitreten
+        </button>
+      </form>
+      {resumeCode && (
+        <button type="button" className="btn secondary wide" onClick={() => onJoin(resumeCode)}>
+          Zurück in Raum {resumeCode}
+        </button>
+      )}
+    </section>
+  )
 }
 
 function TvSection({ tvAvail, room, tvSync, onConnectTv, onDisconnectTv, onBecomeTv }: Props) {

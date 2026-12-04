@@ -18,6 +18,10 @@ export interface TvRow {
 interface TvBase {
   v: 1
   players: TvPlayer[]
+  /** 'multi' = jeder spielt am eigenen Handy (Raum mit Mitspielern). */
+  m?: 'multi'
+  /** Kennung der aktuellen Frage im Mitspiel-Raum (für Tipps und „Weiter“). */
+  k?: number
 }
 
 export type TvState =

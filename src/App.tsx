@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ConfirmProvider } from './components/Confirm'
 import { newGame, pickQuestions, type GameState, type Settings } from './lib/game'
 import { isComplete, loadQuestions, newId, saveQuestions } from './lib/questions'
+import type { PlayMode } from './lib/multi'
+import { closeRoom, K_PLAYER_SESSION, type PlayerSession } from './lib/room'
 import { checkTv, createRoom, normalizeCode, pushState, type TvAvailability, type TvRoom } from './lib/tv'
 import { buildTvState } from './lib/tvState'
 import type { Player, StoredQuestion } from './lib/types'
@@ -9,28 +11,42 @@ import { loadJson, saveJson } from './lib/util'
 import { loadWorld, type World } from './lib/world'
 import { EditorScreen } from './screens/Editor'
 import { GameScreen } from './screens/Game'
+import { clearHostGame, HostScreen } from './screens/Host'
+import { PlayerScreen } from './screens/Player'
 import { SetupScreen } from './screens/Setup'
 import { TvScreen } from './screens/Tv'
 
-type View = 'setup' | 'game' | 'editor' | 'tv'
+type View = 'setup' | 'game' | 'editor' | 'tv' | 'host' | 'join'
 
 const K_PLAYERS = 'woliegts.players.v1'
 const K_SETTINGS = 'woliegts.settings.v1'
 const K_GAME = 'woliegts.game.v1'
 const K_ROOM = 'woliegts.tvroom.v1'
+const K_HOSTROOM = 'woliegts.hostroom.v1'
+const K_MODE = 'woliegts.mode.v1'
 
 const defaultPlayers = (): Player[] => [
   { id: newId(), name: '', symbol: 0 },
   { id: newId(), name: '', symbol: 1 },
 ]
 
-function initialTvCode(): string | null {
-  const p = new URLSearchParams(window.location.search).get('tv')
+function codeParam(name: 'tv' | 'join'): string | null {
+  const p = new URLSearchParams(window.location.search).get(name)
   return p != null ? normalizeCode(p) : null
 }
 
+function setCodeParam(name: 'tv' | 'join', code: string | null): void {
+  const url = new URL(window.location.href)
+  if (code) url.searchParams.set(name, code)
+  else url.searchParams.delete(name)
+  window.history.replaceState(null, '', url)
+}
+
 export default function App() {
-  const [tvCode, setTvCode] = useState<string | null>(initialTvCode)
+  const [tvCode, setTvCode] = useState<string | null>(() => codeParam('tv'))
+  const [joinCode, setJoinCode] = useState<string | null>(() => codeParam('join'))
+  const [hostRoom, setHostRoom] = useState<TvRoom | null>(() => loadJson<TvRoom | null>(K_HOSTROOM, null))
+  const [mode, setMode] = useState<PlayMode>(() => (loadJson<PlayMode>(K_MODE, 'multi') === 'pass' ? 'pass' : 'multi'))
   const [world, setWorld] = useState<World | null>(null)
   const [worldError, setWorldError] = useState(false)
   const [questions, setQuestions] = useState<StoredQuestion[]>(loadQuestions)
@@ -39,7 +55,9 @@ export default function App() {
     loadJson<Settings>(K_SETTINGS, { categories: null, count: 10, order: 'random' }),
   )
   const [game, setGame] = useState<GameState | null>(() => loadJson<GameState | null>(K_GAME, null))
-  const [view, setView] = useState<View>(() => (tvCode !== null ? 'tv' : game ? 'game' : 'setup'))
+  const [view, setView] = useState<View>(() =>
+    tvCode !== null ? 'tv' : joinCode !== null ? 'join' : hostRoom ? 'host' : game ? 'game' : 'setup',
+  )
   const [tvAvail, setTvAvail] = useState<TvAvailability>('checking')
   const [room, setRoom] = useState<TvRoom | null>(() => loadJson<TvRoom | null>(K_ROOM, null))
   const [tvSync, setTvSync] = useState<'idle' | 'ok' | 'error'>('idle')
@@ -68,6 +86,8 @@ export default function App() {
   useEffect(() => saveJson(K_SETTINGS, settings), [settings])
   useEffect(() => saveJson(K_GAME, game), [game])
   useEffect(() => saveJson(K_ROOM, room), [room])
+  useEffect(() => saveJson(K_HOSTROOM, hostRoom), [hostRoom])
+  useEffect(() => saveJson(K_MODE, mode), [mode])
 
   // ---- Fernseher: Zustand bei jeder Änderung senden ----
   const tvState = useMemo(() => buildTvState(view === 'game' ? game : null, players, world), [view, game, players, world])
@@ -137,22 +157,58 @@ export default function App() {
   const enterTv = (code: string) => {
     const c = normalizeCode(code)
     setTvCode(c)
-    const url = new URL(window.location.href)
-    url.searchParams.set('tv', c)
-    window.history.replaceState(null, '', url)
+    setCodeParam('tv', c)
     setView('tv')
   }
   const leaveTv = () => {
-    const url = new URL(window.location.href)
-    url.searchParams.delete('tv')
-    window.history.replaceState(null, '', url)
+    setCodeParam('tv', null)
     setTvCode(null)
     setView(game ? 'game' : 'setup')
   }
 
+  // ---- Mitspiel-Raum: jeder am eigenen Handy ----
+  const openRoom = async (): Promise<void> => {
+    const r = await createRoom({ v: 1, m: 'multi', k: 0, s: 'lobby', players: [] }, true)
+    clearHostGame()
+    setHostRoom(r)
+    setView('host')
+  }
+  const endRoom = () => {
+    if (hostRoom) void closeRoom(hostRoom).catch(() => {})
+    clearHostGame()
+    setHostRoom(null)
+    setView('setup')
+  }
+  const enterJoin = (code: string) => {
+    const c = normalizeCode(code)
+    setJoinCode(c)
+    setCodeParam('join', c)
+    setView('join')
+  }
+  const leaveJoin = () => {
+    setCodeParam('join', null)
+    setJoinCode(null)
+    setView('setup')
+  }
+  const resumeCode = view === 'setup' ? (loadJson<PlayerSession | null>(K_PLAYER_SESSION, null)?.code ?? null) : null
+
   let content
   if (view === 'tv' && tvCode !== null) {
     content = <TvScreen code={tvCode} world={world} onLeave={leaveTv} />
+  } else if (view === 'join' && joinCode !== null) {
+    content = <PlayerScreen key={joinCode} code={joinCode} world={world} onExit={leaveJoin} />
+  } else if (view === 'host' && hostRoom) {
+    content = (
+      <HostScreen
+        key={hostRoom.code}
+        world={world}
+        room={hostRoom}
+        questions={completeQuestions}
+        settings={settings}
+        onSettings={() => setView('setup')}
+        onClose={endRoom}
+      />
+    )
   } else if (view === 'editor') {
     content = <EditorScreen world={world} questions={questions} setQuestions={setQuestions} onBack={() => setView('setup')} />
   } else if (view === 'game' && game) {
@@ -184,6 +240,14 @@ export default function App() {
         onConnectTv={connectTv}
         onDisconnectTv={disconnectTv}
         onBecomeTv={enterTv}
+        mode={mode}
+        setMode={setMode}
+        hostRoom={hostRoom}
+        onOpenRoom={openRoom}
+        onBackToRoom={() => setView('host')}
+        onCloseRoom={endRoom}
+        onJoin={enterJoin}
+        resumeCode={resumeCode}
       />
     )
   }
