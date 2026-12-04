@@ -124,6 +124,55 @@ export function swapNext(g: MultiGame, pool: Question[], rnd: () => number = Mat
   return { ...g, questions }
 }
 
+/** Wo steht eine Frage im laufenden Spiel? null = kommt (noch) nicht vor. */
+export type QuestionSlot = { kind: 'asked' } | { kind: 'current' } | { kind: 'next' } | { kind: 'later'; n: number } | null
+
+export function slotOf(g: MultiGame, q: Question): QuestionSlot {
+  const key = qKey(q)
+  const i = g.questions.findIndex((x) => qKey(x) === key)
+  if (i < 0) return null
+  if (i < g.qIndex || (i === g.qIndex && g.phase === 'final')) return { kind: 'asked' }
+  if (i === g.qIndex) return { kind: 'current' }
+  if (i === g.qIndex + 1) return { kind: 'next' }
+  return { kind: 'later', n: i + 1 }
+}
+
+/** Kann der Spielleiter q als nächste Frage aussuchen? */
+export function canPickNext(g: MultiGame, q: Question): boolean {
+  if (g.phase === 'final') return false
+  const s = slotOf(g, q)
+  return s === null || s.kind === 'later'
+}
+
+/** Macht q zur nächsten Frage (nur der Spielleiter sieht das vorher):
+ *  - kommt q später ohnehin dran, wird sie vorgezogen, die anderen rücken nach;
+ *  - sonst ersetzt q die geplante nächste Frage (die Fragenanzahl bleibt gleich);
+ *  - ist die aktuelle Frage die letzte, wird q angehängt.
+ *  Schon gestellte und die aktuelle Frage lassen sich nicht wählen. */
+export function pickNext(g: MultiGame, q: Question): MultiGame {
+  if (!canPickNext(g, q)) return g
+  const at = g.qIndex + 1
+  const questions = [...g.questions]
+  const s = slotOf(g, q)
+  if (s?.kind === 'later') {
+    const [moved] = questions.splice(s.n - 1, 1)
+    questions.splice(at, 0, moved!)
+  } else if (at < questions.length) {
+    questions[at] = q
+  } else {
+    questions.push(q)
+  }
+  return { ...g, questions }
+}
+
+/** Fragen fürs neue Spiel mit selbst ausgesuchter erster Frage. Ist sie schon dabei, wird sie
+ *  vorgezogen; sonst kommt sie vorne dazu, und wenn die Anzahl dann zu groß wäre, fällt die letzte weg. */
+export function withFirst(qs: Question[], first: Question | null, max: number = Infinity): Question[] {
+  if (!first) return qs
+  const key = qKey(first)
+  return [first, ...qs.filter((x) => qKey(x) !== key)].slice(0, Math.max(1, max))
+}
+
 export function skipMulti(g: MultiGame): MultiGame {
   if (g.phase !== 'turn') return g
   return reopen(g, skipQuestion(g))

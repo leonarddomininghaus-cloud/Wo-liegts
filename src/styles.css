@@ -1195,6 +1195,98 @@ input[type='range'] {
   font-size: 1.35rem;
   line-height: 1.15;
 }
+.mod-first {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 2px dashed var(--line);
+}
+.mod-first p {
+  margin: 0;
+}
+
+/* ---------- Spielleiter: Frage aussuchen ---------- */
+.picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(36, 20, 22, 0.55);
+  display: flex;
+  justify-content: center;
+}
+.picker {
+  width: 100%;
+  max-width: 640px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--cream);
+  outline: none;
+}
+.picker-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: max(14px, env(safe-area-inset-top)) 14px 12px;
+  background: #fff;
+  border-bottom: 2px solid var(--line);
+}
+.picker-note {
+  margin: 0;
+}
+.picker-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 14px max(20px, env(safe-area-inset-bottom));
+}
+.pick-item {
+  align-items: flex-start;
+}
+.pick-item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pick-item:disabled:hover {
+  border-color: var(--line);
+}
+.pick-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pick-q {
+  font-weight: 700;
+}
+.pick-a {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.badge.muted {
+  background: #f3e3e6;
+  color: var(--muted);
+}
+.badge.gold {
+  background: #fff4cc;
+  color: var(--gold-dark);
+}
+@media (min-width: 700px) {
+  .picker-backdrop {
+    padding: 24px;
+  }
+  .picker {
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  }
+}
+
 .mod-qr summary {
   min-height: 44px;
   display: flex;

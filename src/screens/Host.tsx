@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useConfirm } from '../components/Confirm'
 import { Header } from '../components/Layout'
 import { QrCode } from '../components/QrCode'
+import { QuestionPicker, type PickStatus } from '../components/QuestionPicker'
 import { GiftIcon, SymbolBadge, symbolOf } from '../components/Symbols'
 import { currentQuestion, pickQuestions, type Settings } from '../lib/game'
 import {
@@ -11,12 +12,15 @@ import {
   canSwapNext,
   newMultiGame,
   nextMulti,
+  pickNext,
   revealMulti,
   rosterFrom,
   skipMulti,
+  slotOf,
   swapNext,
   syncPlayers,
   upcoming,
+  withFirst,
   type MultiGame,
 } from '../lib/multi'
 import { kickPlayer, pollRoom, RoomError, type ServerPlayer } from '../lib/room'
@@ -180,10 +184,16 @@ export function HostScreen({ world, room, questions, settings, onSettings, onClo
 
   const pool = useMemo(() => pickQuestions(questions, { ...settings, count: 'all', order: 'list' }), [questions, settings])
   const count = pool.length
+  const maxCount = settings.count === 'all' ? Infinity : settings.count
+  /** Vom Spielleiter ausgesuchte erste Frage (nur in der Lobby). */
+  const [first, setFirst] = useState<Question | null>(null)
+  /** Offene Fragenliste: erste Frage (Lobby) oder nächste Frage (im Spiel). */
+  const [picker, setPicker] = useState<'first' | 'next' | null>(null)
   const start = () => {
-    const qs = pickQuestions(questions, settings)
+    const qs = withFirst(pickQuestions(questions, settings), first, maxCount)
     if (qs.length === 0 || roster.length === 0) return
     setGame(newMultiGame(roster, qs, game?.k ?? 0))
+    setFirst(null)
   }
   const revealNow = async () => {
     if (!game) return
@@ -197,6 +207,12 @@ export function HostScreen({ world, room, questions, settings, onSettings, onClo
   }
   const next = () => setGame((g) => (g ? nextMulti(g) : g))
   const swap = () => setGame((g) => (g ? swapNext(g, pool) : g))
+  const closePicker = useCallback(() => setPicker(null), [])
+  const pick = (q: Question) => {
+    if (picker === 'first') setFirst(q)
+    else setGame((g) => (g ? pickNext(g, q) : g))
+    setPicker(null)
+  }
   const [tvBlocked, setTvBlocked] = useState(false)
   const tvUrl = `${window.location.origin}/?tv=${room.code}`
   const openTvWindow = () => {
@@ -257,7 +273,7 @@ export function HostScreen({ world, room, questions, settings, onSettings, onClo
       settings.categories === null
         ? 'alle Kategorien'
         : `${settings.categories.length} ${settings.categories.length === 1 ? 'Kategorie' : 'Kategorien'}`
-    const n = settings.count === 'all' ? count : Math.min(settings.count, count)
+    const n = first ? withFirst(pool, first, maxCount).length : Math.min(maxCount, count)
     body = (
       <>
         <p className="mod-note">
@@ -318,6 +334,27 @@ export function HostScreen({ world, room, questions, settings, onSettings, onClo
           <p>
             {n} {n === 1 ? 'Frage' : 'Fragen'} · {cats} · {settings.order === 'random' ? 'zufällig' : 'wie in der Liste'}
           </p>
+          {first ? (
+            <div className="mod-first">
+              <span className="mod-label">Erste Frage</span>
+              <p className="mod-next-q">{first.q}</p>
+              <p className="hint">
+                {first.c} · Lösung: {first.a}
+              </p>
+              <div className="row gap-s wrap">
+                <button type="button" className="btn small secondary" onClick={() => setPicker('first')}>
+                  Andere aussuchen
+                </button>
+                <button type="button" className="btn small secondary" onClick={() => setFirst(null)}>
+                  Doch nicht
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="btn small secondary" onClick={() => setPicker('first')}>
+              Erste Frage aussuchen
+            </button>
+          )}
         </section>
         <div className="mod-actions">
           <button type="button" className="btn primary big wide" disabled={roster.length === 0 || n === 0 || !world} onClick={start}>
@@ -370,7 +407,16 @@ export function HostScreen({ world, room, questions, settings, onSettings, onClo
         Frage {game.qIndex + 1} von {game.questions.length} · {q.c}
       </p>
     )
-    const preview = <NextPreview q={nq} n={game.qIndex + 2} total={game.questions.length} canSwap={canSwapNext(game, pool)} onSwap={swap} />
+    const preview = (
+      <NextPreview
+        q={nq}
+        n={game.qIndex + 2}
+        total={game.questions.length}
+        canSwap={canSwapNext(game, pool)}
+        onSwap={swap}
+        onPick={() => setPicker('next')}
+      />
+    )
     const abortBtn = (
       <button type="button" className="btn small secondary mod-abort" onClick={abort}>
         Spiel abbrechen
@@ -454,8 +500,51 @@ export function HostScreen({ world, room, questions, settings, onSettings, onClo
           {body}
         </div>
       </main>
+      {picker === 'first' && !game && (
+        <QuestionPicker
+          title="Erste Frage aussuchen"
+          note="Mit dieser Frage geht’s los. Die übrigen Fragen kommen wie eingestellt."
+          questions={questions}
+          status={(q) => (first && sameQuestion(q, first) ? { label: 'ausgewählt', disabled: true, tone: 'gold' } : null)}
+          onPick={pick}
+          onClose={closePicker}
+        />
+      )}
+      {picker === 'next' && game && game.phase !== 'final' && (
+        <QuestionPicker
+          title={upcoming(game) ? 'Nächste Frage aussuchen' : 'Frage anhängen'}
+          note={pickerNote(game)}
+          questions={questions}
+          status={(q) => pickStatus(game, q)}
+          onPick={pick}
+          onClose={closePicker}
+        />
+      )}
     </div>
   )
+}
+
+const sameQuestion = (a: Question, b: Question) => a.c === b.c && a.q === b.q
+
+function pickerNote(g: MultiGame): string {
+  const nq = upcoming(g)
+  if (!nq) return `Die aktuelle Frage ist die letzte. Deine Wahl kommt als Frage ${g.questions.length + 1} dazu.`
+  return `Ersetzt „${nq.q}“ als Frage ${g.qIndex + 2}. Fragen, die später ohnehin drankommen, werden nur vorgezogen.`
+}
+
+function pickStatus(g: MultiGame, q: Question): PickStatus | null {
+  const s = slotOf(g, q)
+  if (!s) return null
+  switch (s.kind) {
+    case 'asked':
+      return { label: 'schon gestellt', disabled: true }
+    case 'current':
+      return { label: 'läuft gerade', disabled: true }
+    case 'next':
+      return { label: 'ist als Nächstes dran', disabled: true, tone: 'gold' }
+    case 'later':
+      return { label: `kommt als Frage ${s.n}`, tone: 'gold' }
+  }
 }
 
 function ModPlayers({ players, done }: { players: Player[]; done: Record<string, LonLat> }) {
@@ -478,18 +567,23 @@ function NextPreview({
   total,
   canSwap,
   onSwap,
+  onPick,
 }: {
   q: Question | null
   n: number
   total: number
   canSwap: boolean
   onSwap: () => void
+  onPick: () => void
 }) {
   if (!q) {
     return (
       <section className="card mod-next">
         <h3>Danach</h3>
         <p className="hint">Das ist die letzte Frage – danach kommt der Endstand.</p>
+        <button type="button" className="btn small secondary" onClick={onPick}>
+          Noch eine Frage anhängen
+        </button>
       </section>
     )
   }
@@ -501,9 +595,14 @@ function NextPreview({
       <p className="meta">{q.c}</p>
       <p className="mod-next-q">{q.q}</p>
       <p className="hint">Lösung: {q.a || '–'}</p>
-      <button type="button" className="btn small secondary" onClick={onSwap} disabled={!canSwap}>
-        {canSwap ? 'Andere Frage nehmen' : 'Keine weiteren Fragen zum Tauschen'}
-      </button>
+      <div className="row gap-s wrap">
+        <button type="button" className="btn small secondary" onClick={onPick}>
+          Frage aussuchen
+        </button>
+        <button type="button" className="btn small secondary" onClick={onSwap} disabled={!canSwap}>
+          {canSwap ? 'Zufällig andere' : 'Keine weiteren zum Tauschen'}
+        </button>
+      </div>
     </section>
   )
 }
