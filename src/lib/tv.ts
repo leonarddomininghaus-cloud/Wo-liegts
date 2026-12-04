@@ -38,14 +38,15 @@ export interface TvRoom {
   token: string
 }
 
-/** Legt einen neuen Raum an (Code wird bei Kollision neu gewürfelt). */
-export async function createRoom(initial: TvState): Promise<TvRoom> {
+/** Legt einen neuen Raum an (Code wird bei Kollision neu gewürfelt).
+ *  multi = Mitspiel-Raum, in den Handys per Code beitreten können. */
+export async function createRoom(initial: TvState, multi = false): Promise<TvRoom> {
   for (let i = 0; i < 6; i++) {
     const room = { code: randomCode(), token: randomToken() }
     const r = await fetch(`/api/room/${room.code}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ token: room.token, create: true, state: initial }),
+      body: JSON.stringify({ token: room.token, create: true, multi, state: initial }),
     })
     if (r.ok) return room
     if (r.status !== 409) throw new Error(`Raum konnte nicht angelegt werden (${r.status})`)

@@ -6,7 +6,7 @@ import { countryLabelPoint } from './world'
 
 const MAX_TV_POINTS = 800
 
-function tvPlayers(players: Player[], scores: Record<string, number> = {}): TvPlayer[] {
+export function tvPlayers(players: Player[], scores: Record<string, number> = {}): TvPlayer[] {
   return players.map((p) => ({ id: p.id, name: p.name, symbol: p.symbol, score: scores[p.id] ?? 0 }))
 }
 

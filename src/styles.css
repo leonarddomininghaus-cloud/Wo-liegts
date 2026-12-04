@@ -1056,6 +1056,203 @@ input[type='range'] {
   }
 }
 
+/* ---------- Mitspiel-Raum: Spielleiter ---------- */
+.tv-col {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.tv-col > .tv-info {
+  overflow: visible;
+}
+.host-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 0 2.4vw 2.4vw;
+  margin-top: auto;
+}
+.host .tv-col > .host-controls {
+  position: sticky;
+  bottom: 0;
+  background: var(--cream);
+  padding-top: 14px;
+  box-shadow: 0 -10px 14px -12px rgba(36, 20, 22, 0.35);
+}
+.host-lobby .host-controls {
+  padding: 1.4vh 0 0;
+}
+.host-controls .btn.big {
+  min-height: 64px;
+  font-size: clamp(1.2rem, 1.5vw, 1.6rem);
+  padding: 0 30px;
+}
+.host-join {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 32px;
+  background: var(--red);
+  color: #fff;
+  text-align: center;
+}
+.host-join .qr {
+  width: min(40vh, 30vw, 360px);
+  height: auto;
+  border-radius: 18px;
+  border: 10px solid #fff;
+  box-shadow: 0 10px 0 rgba(0, 0, 0, 0.2);
+  margin-bottom: 16px;
+}
+.host-join .room-code.big {
+  color: #fff;
+  line-height: 1;
+}
+.host-join .tv-mid {
+  color: rgba(255, 255, 255, 0.85);
+}
+.tv-mid.waiting {
+  color: var(--muted);
+}
+.tv-players .icon-btn {
+  width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+  font-size: 1.3rem;
+}
+@media (max-width: 899px) {
+  .host-join {
+    padding: 20px;
+  }
+  .host-join .qr {
+    width: min(60vw, 260px);
+  }
+}
+
+/* ---------- Mitspiel-Raum: Handy ---------- */
+.sticky-actions {
+  position: sticky;
+  bottom: -14px;
+  margin-bottom: -14px;
+  padding: 10px 0 14px;
+  background: var(--cream);
+  box-shadow: 0 -10px 14px -12px rgba(36, 20, 22, 0.35);
+}
+@media (min-width: 900px) {
+  .sticky-actions {
+    bottom: -20px;
+    margin-bottom: -20px;
+    padding-bottom: 20px;
+  }
+}
+.panel > form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.symbol-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.sym {
+  min-height: 64px;
+  display: grid;
+  place-items: center;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  background: #fff;
+  cursor: pointer;
+  padding: 2px;
+}
+.sym.on {
+  border-color: var(--c, var(--red));
+  background: #fff4f4;
+}
+.sym:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+.me-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.me-card h2 {
+  font-size: 1.8rem;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.me-card .hint {
+  margin: 0;
+  font-weight: 700;
+}
+.mini-players {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mini-players li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 12px 2px 3px;
+}
+.mini-players li.me,
+.rank-row.me {
+  border-color: var(--red);
+}
+.my-result {
+  font-weight: 800;
+  font-size: 1.15rem;
+  margin: 0;
+}
+.my-result.hit {
+  color: var(--gold-dark);
+}
+.btn.sent {
+  background: #1f6b3c;
+  color: #fff;
+}
+.btn.sent:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.mode-switch button {
+  line-height: 1.15;
+  padding: 6px 8px;
+}
+.mode-switch button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (max-width: 459px) {
+  .wide-only {
+    display: none;
+  }
+}
+.room-open {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
 /* ---------- Bewegung reduzieren ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,
