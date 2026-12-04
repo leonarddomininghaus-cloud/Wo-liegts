@@ -60,8 +60,14 @@ minus Volltreffer-Radius, mindestens 0. Punkte = round(100 · e^(−Entfernung/1
 
 ## Fragen
 
-Der Standard-Fragenkatalog liegt in `src/data/questions.json`. Eigene Fragen lassen sich im
-Fragen-Editor der App anlegen (gespeichert im Browser) und als JSON exportieren/importieren.
+Der Standard-Fragenkatalog liegt in `src/data/questions.json` (541 Fragen, mindestens 50 je
+Kategorie). Eigene Fragen lassen sich im Fragen-Editor der App anlegen (gespeichert im Browser)
+und als JSON exportieren/importieren.
+
+Kommen neue Standardfragen hinzu, ergänzt die App sie automatisch auch auf Geräten, die schon
+gespeicherte Fragen haben – eigene Fragen bleiben erhalten, gelöschte Standardfragen kommen nicht
+zurück. Neue Fragen deshalb immer **ans Ende** der Datei anhängen; die ersten 91 Einträge
+(`LEGACY_DEFAULTS` in `src/lib/questions.ts`) bleiben in ihrer Reihenfolge stehen.
 
 ## Entwicklung
 
